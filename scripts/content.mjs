@@ -101,6 +101,8 @@ const NEWS_CHANNELS = [
   'ABC10',
   // 2026-11-23 주간 점검: FRANCE 24 English(프랑스 국영 국제뉴스 방송사 FRANCE 24), KNN NEWS(부산·경남 지역 민영방송사 KNN)
   'FRANCE 24 English', 'KNN NEWS',
+  // 2026-11-30 주간 점검: MTN 머니투데이방송(머니투데이 계열 경제 방송사 MTN)
+  'MTN 머니투데이방송',
   'ABC News', 'Bloomberg Television', 'CNBC Television', 'Reuters', 'BBC News', 'CNN', 'Associated Press', 'NBC News', 'CBS News', 'Sky News'
 ];
 // 제목에 이런 말이 있으면 반응 영상·모음·자극적인 영상일 가능성이 커서 쓰지 않아요.
@@ -162,7 +164,9 @@ const OFFICIAL_CHANNELS = [
   'TVCHOSUN - TV조선', 'TVCHOSUN JOY', 'KBS Kpop', '안테나 Antenna', 'KQ ENTERTAINMENT', 'Disney Plus Korea 디즈니 플러스 코리아',
   // 2026-11-23 주간 점검: 멜론 Melon(카카오엔터테인먼트 음악 플랫폼 공식), M2(CJ ENM Mnet 디지털 공식), KFATV 대한민국 축구 국가대표팀(대한축구협회 공식), Microsoft Events(마이크로소프트 공식),
   // KBS 한국방송(KBS 공식), YENA(최예나)(가수 최예나 공식), TOMORROW X TOGETHER OFFICIAL(빅히트 뮤직 소속 그룹 공식), SBS Radio 에라오(SBS 라디오 공식)
-  '멜론 Melon', 'M2', 'KFATV 대한민국 축구 국가대표팀', 'Microsoft Events', 'KBS 한국방송', 'YENA(최예나)', 'TOMORROW X TOGETHER OFFICIAL', 'SBS Radio 에라오'
+  '멜론 Melon', 'M2', 'KFATV 대한민국 축구 국가대표팀', 'Microsoft Events', 'KBS 한국방송', 'YENA(최예나)', 'TOMORROW X TOGETHER OFFICIAL', 'SBS Radio 에라오',
+  // 2026-11-30 주간 점검: 쇼박스 SHOWBOX(영화 투자·배급사 쇼박스 공식), KISS OF LIFE(S2엔터테인먼트 소속 그룹 공식, 뮤직비디오 공개 채널), KOVO(한국배구연맹 V-리그 공식)
+  '쇼박스 SHOWBOX', 'KISS OF LIFE', 'KOVO'
 ];
 const OFFICIAL_CHANNEL_KEYS = new Set(OFFICIAL_CHANNELS.map(normName));
 
