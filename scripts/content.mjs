@@ -601,7 +601,9 @@ function validateMedia(card, where) {
     if (typeof m.title === 'string') {
       scanBlocked(w, 'title', m.title);
       if (VIDEO_TITLE_BLOCKED.test(m.title)) err(w, `영상 제목에 반응 영상·모음·자극적인 영상의 단서가 있어요: ${m.title}`);
+      if (VIDEO_PROMO_BLOCKED.test(m.title)) err(w, `영상 제목이 투자 권유로 읽힐 수 있어요: ${m.title}`);
     }
+    if (typeof m.id === 'string' && VIDEO_BLOCK_IDS.includes(m.id)) err(w, `문제가 알려진 영상이라 쓰지 않아요(VIDEO_BLOCK_IDS): ${m.id}`);
     if (m.kind === 'news' && typeof m.channel === 'string' && !NEWS_CHANNEL_KEYS.has(normName(m.channel))) {
       err(w, `'${m.channel}' 은(는) 뉴스 채널 허용 목록에 없어요. 방송·언론사 채널이 맞다면 content.mjs 의 NEWS_CHANNELS 에 먼저 추가하고, 아니면 official(당사자 공식 채널)인 경우에만 쓰세요`);
     }
@@ -1104,9 +1106,47 @@ const FIND_NEWS_DAYS_AFTER = 3; // 카드 날짜 뒤로 이만큼(당일 포함�
 const FIND_MIN_SECONDS = 10;
 const FIND_NEWS_MAX_SECONDS = 15 * 60;
 const FIND_CLIP_MAX_SECONDS = 20 * 60;
-const FIND_CLIP_FALLBACK_DAYS = 14; // 밈이 아닌 분야의 관련 영상은 카드 날짜 앞 14일 안에 올라온 것만 (지난 일 영상이 섞이지 않게)
+// 2026-12-02 사용자 요청: U-17 한일전 카드(12/2)에 경기 전날(11/30) 개인 채널 영상이 붙었어요 → 14일 → 1일 (카드 날짜 전날 0시부터 올라온 것만)
+const FIND_CLIP_FALLBACK_DAYS = 1; // 밈이 아닌 분야의 관련 영상은 카드 날짜 전날부터 올라온 것만 (지난 일·경기 전 영상이 섞이지 않게)
+// 2026-12-02 사용자 요청: 투자 권유로 읽히는 제목('나스닥 5% 급락하면 위험합니다… 지금 반드시 확인하세요' 같은)은 어느 영상 칸에도 붙이지 않아요
+const VIDEO_PROMO_BLOCKED = /위험합니다|확인하세요|반드시\s*(확인|보세요|봐야)|지금\s*당장|매수|매도|목표\s*주가|목표가|주가\s*전망|주가는\s*앞으로|종목\s*추천|수혜주|관련주|테마주|급등\s*예고|사야\s*할|팔아야\s*할|놓치면/;
+// 밈이 아닌 분야의 관련 영상(일반 채널)에서 과장·낚시 제목을 걸러요 (예: '희소식!…역사마저 대한민국의 편이다!')
+const CLIP_HYPE_BLOCKED = /희소식|대박|역대급|긴급|굴욕|참패|미리\s*축하|!{2,}/;
+// 증시·환율·유가 카드: 숫자가 날마다 달라서 카드 날짜(한국 시간 0시) 이후에 올라온 뉴스 영상만 붙여요 (전날 장 영상이 붙던 문제, 2026-12-02)
+const isMarketCard = (card) =>
+  card.group === 'econ' && (/^(증시|환율|국제유가|유가|금리|시황|채권)$/.test(String(card.cat || '')) || /증시|코스피|코스닥|나스닥|다우|S&P|환율|유가/.test(String(card.keyword || '')));
+// 검색 결과와 기록(캐시)에서 꺼낸 영상 모두에 쓰는 추가 기준. 걸리면 이유, 아니면 빈 문자열
+function videoRuleWhy(card, mode, { id, title, channel, published }) {
+  if (VIDEO_BLOCK_IDS.includes(id)) return '막아 둔 영상';
+  if (VIDEO_PROMO_BLOCKED.test(String(title || '')) || VIDEO_PROMO_BLOCKED.test(String(channel || ''))) return '투자 권유로 읽힐 수 있는 제목';
+  const start = Date.parse(`${card.date}T00:00:00+09:00`);
+  if (!Number.isFinite(start) || !Number.isFinite(published)) return '';
+  if (mode === 'news' && isMarketCard(card) && published < start) return '다른 날 시황 영상';
+  if (mode === 'clips' && !CLIP_FIRST_GROUPS.includes(card.group)) {
+    if (CLIP_HYPE_BLOCKED.test(String(title || ''))) return '과장된 제목';
+    if (published < start - FIND_CLIP_FALLBACK_DAYS * DAY_MS) return '카드 날짜보다 먼저 올라온 영상';
+  }
+  return '';
+}
+// 기록(캐시)에 남은 영상도 지금 기준으로 다시 봐요. 기준이 바뀌면 예전에 붙인 영상도 빠지게요.
+function cachedPickWhy(card, hit) {
+  const mode = hit.pick && hit.pick.media ? 'news' : 'clips';
+  const ids = hit.pick.media ? [hit.pick.media.id] : (hit.pick.clips || []).map((x) => x && x.id);
+  if (ids.some((x) => VIDEO_BLOCK_IDS.includes(x))) return '막아 둔 영상';
+  for (const v of Array.isArray(hit.info) ? hit.info : []) {
+    const why = videoRuleWhy(card, mode, { id: v && v.id, title: v && v.title, channel: v && v.channel, published: Number(v && v.published) });
+    if (why) return why;
+  }
+  return '';
+}
 const FIND_CLIP_MIN_KEYWORD = 3; // 밈 키워드가 이보다 짧으면(예: '야르') 다른 뜻의 영상이 섞일 수 있어서 자동으로 붙이지 않아요
-const VIDEO_BLOCK_IDS = []; // 문제가 알려진 영상 번호: 자동으로 붙이지 않아요 (이상한 영상이 보이면 여기에 번호를 추가해요)
+// 문제가 알려진 영상 번호: 자동으로 붙이지 않아요 (이상한 영상이 보이면 여기에 번호를 추가해요)
+const VIDEO_BLOCK_IDS = [
+  '6cb-4PBnhD0', // 2026-12-02: 개인 채널이 U-17 한일전 전날 올린 영상
+  'nmv43M2k220', // 2026-12-02: U-17 한일전 전 과장 제목 영상(개인 채널)
+  'R2hzlj7k-tw', // 2026-12-02: 12/1 장 카드에 붙은 11/30 장 시황 영상
+  'IkUSA1X6wiI' // 2026-12-02: 투자 유도 제목('…위험합니다… 지금 반드시 확인하세요')
+];
 const VIDEO_BLOCK_CHANNELS = []; // 자동으로 붙이지 않을 채널 이름
 const DAY_MS = 86400000;
 
@@ -1244,6 +1284,8 @@ function evaluateVideo(it, card, mode) {
   if (!Number.isFinite(published)) return { why: '올린 날 없음' };
   if (hasBlockedWord(title) || hasBlockedWord(channel)) return { why: '금지어' };
   if (VIDEO_TITLE_BLOCKED.test(title) || VIDEO_TITLE_BLOCKED.test(channel)) return { why: '반응·모음·자극적인 제목' };
+  const ruleWhy = videoRuleWhy(card, mode, { id, title, channel, published });
+  if (ruleWhy) return { why: ruleWhy };
   const fit = keywordFit(card, title, mode);
   if (!fit) return { why: '제목에 키워드 없음' };
   const views = Number(it.statistics && it.statistics.viewCount);
@@ -1420,7 +1462,7 @@ async function findVideos() {
     const hit = cache.cards[card.id];
     if (hit && hit.sig === sig) {
       const stamp = Date.parse(hit.fetchedAt || hit.searchedAt);
-      if (hit.pick && Number.isFinite(stamp) && (now - stamp) / DAY_MS <= FIND_KEEP_DAYS && !pickProblems(card, hit.pick).length) {
+      if (hit.pick && Number.isFinite(stamp) && (now - stamp) / DAY_MS <= FIND_KEEP_DAYS && !pickProblems(card, hit.pick).length && !cachedPickWhy(card, hit)) {
         picks.set(card.id, { ...hit.pick, info: Array.isArray(hit.info) ? hit.info : [], cached: true });
         stat.cached++;
         continue;
@@ -1481,7 +1523,7 @@ async function findVideos() {
     if (!c || typeof c.id !== 'string' || typeof c.keyword !== 'string' || !isRealDate(c.date) || inRecent.has(c.id) || picks.has(c.id) || !needsVideo(c)) continue;
     const hit = cache.cards[c.id];
     const stamp = hit ? Date.parse(hit.fetchedAt || hit.searchedAt) : NaN;
-    if (!hit || hit.sig !== `${c.keyword}|${c.date}` || !hit.pick || !Number.isFinite(stamp) || (now - stamp) / DAY_MS > FIND_KEEP_DAYS || pickProblems(c, hit.pick).length) continue;
+    if (!hit || hit.sig !== `${c.keyword}|${c.date}` || !hit.pick || !Number.isFinite(stamp) || (now - stamp) / DAY_MS > FIND_KEEP_DAYS || pickProblems(c, hit.pick).length || cachedPickWhy(c, hit)) continue;
     picks.set(c.id, { ...hit.pick, info: Array.isArray(hit.info) ? hit.info : [], cached: true });
     olderIds.add(c.id);
     stat.older++;
