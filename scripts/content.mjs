@@ -1129,8 +1129,11 @@ function videoRuleWhy(card, mode, { id, title, channel, published }) {
   return '';
 }
 // 기록(캐시)에 남은 영상도 지금 기준으로 다시 봐요. 기준이 바뀌면 예전에 붙인 영상도 빠지게요.
+// 밈이 아닌 카드에 일반 채널 '관련 영상'을 자동으로 붙일지 (2026-12-02 사용자 요청으로 끔. 직접 확인해 적은 clips 는 검사 규칙대로 받아요)
+const FIND_CLIP_FALLBACK = false;
 function cachedPickWhy(card, hit) {
   const mode = hit.pick && hit.pick.media ? 'news' : 'clips';
+  if (mode === 'clips' && !FIND_CLIP_FALLBACK && !CLIP_FIRST_GROUPS.includes(card.group)) return '밈이 아닌 카드의 자동 관련 영상';
   const ids = hit.pick.media ? [hit.pick.media.id] : (hit.pick.clips || []).map((x) => x && x.id);
   if (ids.some((x) => VIDEO_BLOCK_IDS.includes(x))) return '막아 둔 영상';
   for (const v of Array.isArray(hit.info) ? hit.info : []) {
@@ -1489,7 +1492,8 @@ async function findVideos() {
     }
     let r = await searchPick(card, mode, key, stat);
     // 2026-11-19: 뉴스·공식 영상이 없으면 관련 영상(일반 채널)을 한 번 더 찾아요. 검색 한도 안에서만요.
-    if (!r.problem && !r.pick && mode === 'news' && CLIP_GROUPS.includes(card.group) && textKey(card.keyword).length >= FIND_CLIP_MIN_KEYWORD && stat.searched < FIND_MAX_SEARCHES && Date.now() <= deadline) {
+    // 2026-12-02 사용자 요청으로 끔(FIND_CLIP_FALLBACK=false): 경기 전 예고 같은 개인 채널 영상이 붙어서, 밈이 아닌 카드에는 자동으로 관련 영상을 붙이지 않아요.
+    if (FIND_CLIP_FALLBACK && !r.problem && !r.pick && mode === 'news' && CLIP_GROUPS.includes(card.group) && textKey(card.keyword).length >= FIND_CLIP_MIN_KEYWORD && stat.searched < FIND_MAX_SEARCHES && Date.now() <= deadline) {
       await sleep(200);
       const r2 = await searchPick(card, 'clips', key, stat);
       if (r2.problem || r2.pick) r = r2;
