@@ -293,6 +293,16 @@
         "인벤과 디지털투데이는 GTA 6를 PC로 할 수 없는 이용자들이 레데리2로 몰렸을 수 있다고 풀이했어요. 스팀 할인 행사도 있었지만 접속자는 할인 전부터 늘고 있었다고 전했어요.",
         "이전 최고 기록은 2025년의 9만 9993명이었어요."
       ],
+      "media": [
+        {
+          "type": "video",
+          "provider": "youtube",
+          "id": "g-WKpapqVU8",
+          "kind": "official",
+          "channel": "Rockstar Games",
+          "title": "Red Dead Redemption 2 PC Launch Trailer"
+        }
+      ],
       "stat": {
         "value": "105,033명",
         "label": "레데리2 스팀 최고 동접",
