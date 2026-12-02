@@ -1,8 +1,58 @@
 {
   "schema": 1,
   "date": "2026-12-02",
-  "updatedAt": "2026-12-02T15:46:55+09:00",
+  "updatedAt": "2026-12-02T18:17:39+09:00",
   "cards": [
+    {
+      "id": "netflix-hope-dec9",
+      "date": "2026-12-02",
+      "group": "ent",
+      "cat": "OTT",
+      "keyword": "호프 넷플릭스 공개",
+      "line": "나홍진 감독 영화 '호프', 9일 넷플릭스 공개",
+      "meaning": "넷플릭스가 2일 12월 공개 영화 라인업을 발표했어요. 나홍진 감독의 영화 '호프'가 9일 넷플릭스에 공개되고, '오케이 마담2'는 2일, '경주기행'은 3일, '더 드라마'는 16일에 공개돼요.",
+      "why": [
+        "넷플릭스는 2일 공식 X(옛 트위터)에 이달 공개되는 작품 라인업 사진을 올렸다고 톱스타뉴스가 전했어요.",
+        "'호프'는 나홍진 감독 작품으로 황정민, 조인성, 정호연과 테일러 러셀, 알리시아 비칸데르, 마이클 패스벤더 등이 출연해요.",
+        "스포티비뉴스·뉴스버즈·톱스타뉴스가 2일 '호프'의 9일 공개 소식을 함께 다뤘어요."
+      ],
+      "media": [
+        {
+          "type": "video",
+          "provider": "youtube",
+          "id": "ODnHr2Emnf0",
+          "kind": "official",
+          "channel": "플러스엠 엔터테인먼트",
+          "title": "[호프] 인터내셔널 예고편"
+        }
+      ],
+      "sources": [
+        {
+          "name": "스포티비뉴스",
+          "title": "'호프'→'경주기행', 드디어 넷플릭스에 풀린다…12월 신작 대거 방출",
+          "url": "https://www.spotvnews.co.kr/news/articleView.html?idxno=1022971",
+          "published": "2026-12-02",
+          "role": "report",
+          "note": "'호프' 9일, '경주기행' 3일 등 공개 일정을 확인했어요"
+        },
+        {
+          "name": "뉴스버즈",
+          "title": "\"12월 9일 '호프' 공개 확정\"… 넷플릭스, 2026년 화제작 라인업 발표",
+          "url": "https://www.newsbuzz.co.kr/news/articleView.html?idxno=27444",
+          "published": "2026-12-02",
+          "role": "cross",
+          "note": "같은 공개일(9일)과 감독·출연진을 따로 확인했어요"
+        },
+        {
+          "name": "톱스타뉴스",
+          "title": "넷플릭스 12월 신작…‘호프’ OTT 공개",
+          "url": "https://www.topstarnews.net/news/articleView.html?idxno=16291471",
+          "published": "2026-12-02",
+          "role": "cross",
+          "note": "넷플릭스가 2일 공식 X에 라인업을 올린 것을 확인했어요"
+        }
+      ]
+    },
     {
       "id": "kosdaq-drop-oct26",
       "date": "2026-12-02",
