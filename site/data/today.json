@@ -225,6 +225,16 @@
         "인벤에 따르면 게임의 무대인 사후 세계 '다운타운'은 인간의 일곱 가지 죄악에서 영감을 얻은 일곱 개 챕터로 이뤄져 있어요.",
         "전자신문은 플라이웨이게임즈가 크래프톤이 2023년 세운 스튜디오이고, 올해 7월 '어센드투제로'에 이어 이번에 콘솔까지 넓혔다고 전했어요."
       ],
+      "media": [
+        {
+          "type": "video",
+          "provider": "youtube",
+          "id": "NOTHvZj-iWo",
+          "kind": "official",
+          "channel": "Flyway Games",
+          "title": "[Waltz & Jam] Official Trailer"
+        }
+      ],
       "sources": [
         {
           "name": "전자신문",
