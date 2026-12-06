@@ -103,6 +103,8 @@ const NEWS_CHANNELS = [
   'FRANCE 24 English', 'KNN NEWS',
   // 2026-11-30 주간 점검: MTN 머니투데이방송(머니투데이 계열 경제 방송사 MTN)
   'MTN 머니투데이방송',
+  // 2026-12-07 주간 점검: 매경 월가월부(매일경제 운영 경제·투자 영상 채널)
+  '매경 월가월부',
   'ABC News', 'Bloomberg Television', 'CNBC Television', 'Reuters', 'BBC News', 'CNN', 'Associated Press', 'NBC News', 'CBS News', 'Sky News'
 ];
 // 제목에 이런 말이 있으면 반응 영상·모음·자극적인 영상일 가능성이 커서 쓰지 않아요.
@@ -166,7 +168,9 @@ const OFFICIAL_CHANNELS = [
   // KBS 한국방송(KBS 공식), YENA(최예나)(가수 최예나 공식), TOMORROW X TOGETHER OFFICIAL(빅히트 뮤직 소속 그룹 공식), SBS Radio 에라오(SBS 라디오 공식)
   '멜론 Melon', 'M2', 'KFATV 대한민국 축구 국가대표팀', 'Microsoft Events', 'KBS 한국방송', 'YENA(최예나)', 'TOMORROW X TOGETHER OFFICIAL', 'SBS Radio 에라오',
   // 2026-11-30 주간 점검: 쇼박스 SHOWBOX(영화 투자·배급사 쇼박스 공식), KISS OF LIFE(S2엔터테인먼트 소속 그룹 공식, 뮤직비디오 공개 채널), KOVO(한국배구연맹 V-리그 공식)
-  '쇼박스 SHOWBOX', 'KISS OF LIFE', 'KOVO'
+  '쇼박스 SHOWBOX', 'KISS OF LIFE', 'KOVO',
+  // 2026-12-07 주간 점검: FIFA(국제축구연맹 공식), 한국닌텐도 공식 채널(한국닌텐도 공식), HYOLYN 효린(가수 효린 본인 공식 채널)
+  'FIFA', '한국닌텐도 공식 채널', 'HYOLYN 효린'
 ];
 const OFFICIAL_CHANNEL_KEYS = new Set(OFFICIAL_CHANNELS.map(normName));
 
