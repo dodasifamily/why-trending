@@ -59,6 +59,8 @@
     alertOn: store.get('alertOn', false) === true,
     hour: HOURS.includes(store.get('hour', 8)) ? store.get('hour', 8) : 8,
     live: store.get('live', false) === true, // '항상' 알림 (0.4.4): 아침 7시 알림 + 내 분야에 새 이슈가 올라올 때마다
+    // 영상 바로 재생 (0.5.1, 2026-12-11 사용자 요청): 'off' 끄기 | 'wifi' 와이파이에서만 | 'always' 항상
+    autoplay: ['off', 'wifi', 'always'].includes(store.get('autoplay', 'off')) ? store.get('autoplay', 'off') : 'off',
     alertMsg: '',
     alertBusy: 0, // 푸시 구독을 맞추는 중인 작업 수 (인터넷이 느릴 때 '설정하는 중' 표시용)
     reported: store.get('reported', {}),
@@ -1216,7 +1218,7 @@
   }
 
   /** 플레이어가 보내주는 오류 소식을 듣고, 화면이 숨겨지면 일시정지해요. 돌려주는 함수를 부르면 듣기를 멈춰요. */
-  function watchPlayer(iframe, onError) {
+  function watchPlayer(iframe, onError, onState) {
     let alive = true;
     let heard = false;
     let tries = 0;
@@ -1249,6 +1251,11 @@
       if (d && d.event === 'onError') {
         stop();
         onError(Number(d.info));
+        return;
+      }
+      if (onState && d) {
+        const st = d.event === 'onStateChange' ? Number(d.info) : d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null;
+        if (st !== null) onState(st);
       }
     };
     const onVisibility = () => {
@@ -1284,9 +1291,8 @@
       play.classList.add('nothumb');
     });
     if (inlineAllowed()) {
-      play.addEventListener('click', (e) => {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
+      /** auto: 설정의 '영상 바로 재생'으로 저절로 시작했는지. 소리를 켠 채 시작이 막히면 소리를 끄고 재생해요 */
+      const start = (auto) => {
         // 한 화면에 영상이 여러 개일 때, 다른 영상이 재생 중이면 멈춰요
         view.querySelectorAll('.vframe iframe').forEach((f) => {
           try {
@@ -1304,6 +1310,23 @@
         });
         frame.textContent = '';
         frame.appendChild(iframe);
+        let started = false;
+        const sendCmd = (func) => {
+          try {
+            iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: '' }), '*');
+          } catch (err) {
+            /* 보낼 수 없으면 그냥 넘어가요 */
+          }
+        };
+        if (auto) {
+          // 기기가 소리 있는 자동 재생을 막으면(재생·버퍼링 상태가 안 오면) 소리를 끄고 다시 재생해요. 소리는 플레이어에서 켤 수 있어요
+          setTimeout(() => {
+            if (!started && iframe.isConnected) {
+              sendCmd('mute');
+              sendCmd('playVideo');
+            }
+          }, 2500);
+        }
         watchPlayer(iframe, (code) => {
           // 2·5·153: 이 기기/환경에서 플레이어를 못 띄우는 경우예요. 100·101·150 은 그 영상만 막힌 경우라서 기억하지 않아요.
           if (NATIVE && (code === 2 || code === 5 || code === 153)) store.set('yt.inlineBroken', true);
@@ -1316,8 +1339,16 @@
               h('a', { class: 'btn primary', href: watch, target: '_blank', rel: 'noopener noreferrer' }, icon('play', 16), 'YouTube에서 보기')
             )
           );
+        }, (st) => {
+          if (st === 1 || st === 3) started = true; // 1 재생 중 · 3 버퍼링
         });
+      };
+      play.addEventListener('click', (e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        start(false);
       });
+      play._autostart = () => start(true);
     }
     return h(
       'figure',
@@ -1331,6 +1362,23 @@
       ),
       v.note ? h('p', { class: 'vnote' }, v.note) : null
     );
+  }
+
+  /** 설정에 따라 지금 영상을 저절로 재생해도 되는지 (와이파이에서만: 연결 종류를 알 수 있을 때 와이파이·유선이 아니면 재생하지 않아요) */
+  function autoplayNow() {
+    if (S.autoplay === 'always') return true;
+    if (S.autoplay !== 'wifi') return false;
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const type = conn && conn.type;
+    if (!type || type === 'unknown') return !(conn && conn.saveData);
+    return type === 'wifi' || type === 'ethernet';
+  }
+
+  /** 해설 화면을 새로 열었을 때 맨 위 영상을 바로 재생해요 (설정의 '영상 바로 재생') */
+  function maybeAutoplay() {
+    if (!autoplayNow()) return;
+    const p = view.querySelector('.media .vplay');
+    if (p && typeof p._autostart === 'function') p._autostart();
   }
 
   /** 해설 위쪽 큰 칸: 뉴스·공식 영상 → (없으면) 많이 본 관련 영상 → (없으면) 장면·분야 그림 카드 순서로 보여줘요 */
@@ -1444,6 +1492,7 @@
     nodes.push(h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => shareCard(c) }, '친구에게 공유하기'), reportArea(c)));
     setView(nodes, keepScroll);
     view.setAttribute('data-card-id', c.id);
+    if (!keepScroll) maybeAutoplay();
   }
 
   // ---------- 검색 ----------
@@ -1824,11 +1873,53 @@
           S.groups ? h('button', { class: 'btn ghost', type: 'button', style: 'margin-top:14px', onclick: () => go('/pick') }, '분야 바꾸기') : null,
           h('div', { class: 'info' }, icon('info', 16), h('span', null, push ? '앱 화면에는 고른 분야의 이슈만 보여드려요. 아침 알림은 분야와 상관없이 하루 한 번, 오늘 새로 올라온 이슈를 한꺼번에 알려드려요. \'항상\'을 고르면 낮 동안 고른 분야에 새 이슈가 올라올 때도 알려드려요. 정한 시각보다 몇 분 늦게 올 수 있어요. 확인된 사실만 전하고, 정치 공방과 범죄·사고, 확인되지 않은 의혹은 다루지 않아요.' : '고른 분야의 이슈만 오늘 화면에 보여요. 확인된 사실만 전하고, 정치 공방과 범죄·사고, 확인되지 않은 의혹은 다루지 않아요.'))
         ),
+        videoPanel(),
         contactPanel(),
         h('div', { class: 'info' }, icon('info', 16), h('span', null, AI_NOTE)),
         legalLinks()
       ],
       false
+    );
+  }
+
+  // ---------- 영상 설정 (0.5.1) ----------
+  function videoPanel() {
+    const on = S.autoplay !== 'off';
+    const setMode = (m) => {
+      S.autoplay = m;
+      store.set('autoplay', m);
+      renderAlerts();
+    };
+    const sw = h('span', { class: on ? 'sw on' : 'sw' }, h('span', { class: 'knob' }));
+    const toggle = h(
+      'button',
+      { class: 'switchrow', type: 'button', role: 'switch', 'aria-checked': on ? 'true' : 'false', onclick: () => setMode(on ? 'off' : 'wifi') },
+      h('span', { style: 'display:block' }, h('span', { class: 'l1' }, '영상 바로 재생'), h('span', { class: 'l2' }, '소식을 열면 맨 위 영상을 눌러 주지 않아도 바로 재생해요')),
+      sw
+    );
+    const chips = on
+      ? h(
+          'div',
+          { class: 'chips' },
+          [
+            ['wifi', '와이파이에서만'],
+            ['always', '항상']
+          ].map(([m, label]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': S.autoplay === m ? 'true' : 'false', onclick: () => setMode(m) }, label))
+        )
+      : null;
+    const note = !inlineAllowed()
+      ? '이 기기에서는 영상이 앱 안에서 재생되지 않아 YouTube로 열려요. 그래서 바로 재생은 동작하지 않아요.'
+      : S.autoplay === 'always'
+        ? '모바일 데이터로도 바로 재생돼서 데이터가 쓰일 수 있어요. 기기에 따라 소리 없이 시작할 수 있고, 그때는 플레이어에서 소리를 켜 주세요.'
+        : '기기에 따라 소리 없이 시작할 수 있어요. 그때는 플레이어에서 소리를 켜 주세요.';
+    return h(
+      'div',
+      { class: 'panel', id: 'video-settings' },
+      h('div', { class: 'ptitle' }, '영상'),
+      h('div', { style: 'margin-top:8px' }, toggle),
+      on ? h('div', { class: 'label' }, '언제 바로 재생할까요') : null,
+      chips,
+      h('p', { class: 'sub', style: 'margin:10px 0 0' }, note)
     );
   }
 

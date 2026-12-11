@@ -9,6 +9,7 @@
 //   3) 알림 작은 아이콘 만들기
 //   4) 시험용(디버그) 앱 서명 키를 환경 변수로 받은 고정 키로 바꾸기 (폰에서 덮어 설치되게)
 //   5) (푸시 알림을 켠 빌드에서만) Firebase 설정 파일·Gradle 부품·매니페스트 설정 넣기
+//   6) 영상 바로 재생 설정을 위해 WebView 의 '눌러야 재생' 제한 끄기 (MainActivity)
 // 하나라도 못 고치면 일부러 실패해서, 잘못된 앱이 만들어지지 않게 해요.
 
 import fs from 'node:fs';
@@ -180,6 +181,44 @@ if (fcmOn) {
   const ap = ag.split('\n').filter((l) => /google-services/.test(l)).map((l) => l.trim()).join(' | ');
   console.log(`::notice title=푸시 알림(FCM) Gradle 설정::${cp} / ${ap}`);
 }
+// ---------- 6) 영상 바로 재생 (0.5.1) ----------
+// 앱 화면(WebView)은 기본으로 '사람이 눌러야만' 소리 있는 영상이 재생돼요.
+// 설정의 '영상 바로 재생'을 켠 사람에게는 소식을 열자마자 재생되도록 MainActivity 에서 이 제한을 꺼요.
+// (설정을 끈 사람에게는 앱이 영상을 저절로 틀지 않으니 달라지는 게 없어요)
+{
+  const javaRoot = path.join(androidDir, 'app', 'src', 'main', 'java');
+  const find = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        const r = find(f);
+        if (r) return r;
+      } else if (e.name === 'MainActivity.java') return f;
+    }
+    return null;
+  };
+  const mainPath = fs.existsSync(javaRoot) ? find(javaRoot) : null;
+  if (!mainPath) throw new Error('MainActivity.java 를 찾지 못했어요');
+  let main = fs.readFileSync(mainPath, 'utf8');
+  if (!main.includes('setMediaPlaybackRequiresUserGesture')) {
+    const body = `public class MainActivity extends BridgeActivity {
+    @Override
+    public void onStart() {
+        super.onStart();
+        // 소식을 열면 영상을 바로 재생하는 설정(0.5.1)을 위해, 누르지 않아도 영상이 재생될 수 있게 해요
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+        }
+    }
+}`;
+    const re = /public class MainActivity extends BridgeActivity\s*\{\s*\}/;
+    if (!re.test(main)) throw new Error('MainActivity.java 모양이 예상과 달라요: ' + main);
+    main = main.replace(re, body);
+    fs.writeFileSync(mainPath, main);
+  }
+  console.log(`   영상 바로 재생: ${path.relative(androidDir, mainPath)} 에 넣었어요`);
+}
+
 console.log('✅ android 프로젝트 고치기 완료');
 console.log(`   versionCode=${versionCode} versionName=${versionName}`);
 console.log(`   AdMob 앱 ID=${admobAppId}`);
