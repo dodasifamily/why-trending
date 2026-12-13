@@ -105,6 +105,8 @@ const NEWS_CHANNELS = [
   'MTN 머니투데이방송',
   // 2026-12-07 주간 점검: 매경 월가월부(매일경제 운영 경제·투자 영상 채널)
   '매경 월가월부',
+  // 2026-12-14 주간 점검: OBS뉴스(경인 지역 방송사 OBS경인TV 뉴스), 뉴스핌TV(통신사 뉴스핌 운영 영상 채널)
+  'OBS뉴스', '뉴스핌TV',
   'ABC News', 'Bloomberg Television', 'CNBC Television', 'Reuters', 'BBC News', 'CNN', 'Associated Press', 'NBC News', 'CBS News', 'Sky News'
 ];
 // 제목에 이런 말이 있으면 반응 영상·모음·자극적인 영상일 가능성이 커서 쓰지 않아요.
@@ -170,7 +172,10 @@ const OFFICIAL_CHANNELS = [
   // 2026-11-30 주간 점검: 쇼박스 SHOWBOX(영화 투자·배급사 쇼박스 공식), KISS OF LIFE(S2엔터테인먼트 소속 그룹 공식, 뮤직비디오 공개 채널), KOVO(한국배구연맹 V-리그 공식)
   '쇼박스 SHOWBOX', 'KISS OF LIFE', 'KOVO',
   // 2026-12-07 주간 점검: FIFA(국제축구연맹 공식), 한국닌텐도 공식 채널(한국닌텐도 공식), HYOLYN 효린(가수 효린 본인 공식 채널)
-  'FIFA', '한국닌텐도 공식 채널', 'HYOLYN 효린'
+  'FIFA', '한국닌텐도 공식 채널', 'HYOLYN 효린',
+  // 2026-12-14 주간 점검: thegameawards(더 게임 어워드 주최 측 공식), 패스 오브 엑자일 KR Official(국내 서비스사 카카오게임즈 공식), Warner Bros. Korea(배급사 워너브러더스 코리아 공식),
+  // 승리의 여신: 니케(게임사 공식), 서울시 · Seoul(서울특별시 공식 채널 — 시가 여는 행사·축제 소식용)
+  'thegameawards', '패스 오브 엑자일 KR Official', 'Warner Bros. Korea', '승리의 여신: 니케', '서울시 · Seoul'
 ];
 const OFFICIAL_CHANNEL_KEYS = new Set(OFFICIAL_CHANNELS.map(normName));
 
