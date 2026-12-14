@@ -175,7 +175,9 @@ const OFFICIAL_CHANNELS = [
   'FIFA', '한국닌텐도 공식 채널', 'HYOLYN 효린',
   // 2026-12-14 주간 점검: thegameawards(더 게임 어워드 주최 측 공식), 패스 오브 엑자일 KR Official(국내 서비스사 카카오게임즈 공식), Warner Bros. Korea(배급사 워너브러더스 코리아 공식),
   // 승리의 여신: 니케(게임사 공식), 서울시 · Seoul(서울특별시 공식 채널 — 시가 여는 행사·축제 소식용)
-  'thegameawards', '패스 오브 엑자일 KR Official', 'Warner Bros. Korea', '승리의 여신: 니케', '서울시 · Seoul'
+  'thegameawards', '패스 오브 엑자일 KR Official', 'Warner Bros. Korea', '승리의 여신: 니케', '서울시 · Seoul',
+  // 2026-12-14 사용자 지적(영상 빠진 카드 많음) 뒤 점검: 캡콤아시아(캡콤 아시아 공식 — 몬스터 헌터), BioShock(2K 바이오쇼크 공식), SK knights(KBL 서울 SK 나이츠 구단 공식)
+  '캡콤아시아', 'BioShock', 'SK knights'
 ];
 const OFFICIAL_CHANNEL_KEYS = new Set(OFFICIAL_CHANNELS.map(normName));
 
