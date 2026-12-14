@@ -1237,6 +1237,7 @@ function clipFit(card, title) {
   const tk = textKey(title);
   if (!full || !tk) return 0;
   if (tk.includes(full)) return 1;
+  if (Array.isArray(card.aliases) && card.aliases.some((a) => typeof a === 'string' && textKey(a).length >= 3 && tk.includes(textKey(a)))) return 1;
   const tokens = String(card.keyword).split(/\s+/).map(textKey).filter((t) => t.length >= 2);
   if (tokens.length < 2) return 0;
   const longest = tokens.reduce((a, b) => (b.length > a.length ? b : a));
@@ -1245,13 +1246,42 @@ function clipFit(card, title) {
   return tk.includes(longest) && hit >= need ? hit / tokens.length : 0;
 }
 
+// 2026-12-14 사용자 지적('영상이 빠진 소식이 너무 많아'): 공식 채널 영상이 있는데 제목에 카드 키워드가 그대로 없어서 놓친 경우가 많았어요.
+// 예: '이강인 발렌시아전' ↔ '발렌시아 이강인 주요장면', '듄 파트 3 예매' ↔ '[듄: 파트 3] 완벽한 피날레', '굿파트너2 시청률' ↔ '굿파트너2 | SBS'.
+// 그래서 ① 키워드 끝의 일반어(예매·시청률·출시…)를 뗀 '핵심 이름'이 제목에 있으면 맞는 영상으로 보고, ② 말 끝의 '전'(경기)을 떼고 비교해요.
+// ③ 외국 작품·제품처럼 영상 제목이 영어인 카드는 card.aliases(다른 이름 목록, 예: ['BioShock Memento Mori'])로도 찾아요.
+const VIDEO_GENERIC_WORDS = new Set(
+  ['예매', '시청률', '출시', '정식', '공개', '개봉', '흥행', '돌파', '수상', '개막', '개관', '연승', '결승', '우승', '시상식', '신기록', '화제', '인기', '첫', '최초', '최다', '1위'].map((w) => w.replace(/\s+/g, ''))
+);
+function videoNameTokens(name) {
+  const raw = String(name || '').split(/\s+/).filter(Boolean);
+  const norm = raw.map((w) => {
+    const t = textKey(w);
+    return t.length >= 3 && /전$/.test(t) && !/(대전|사전|축전|올스타전)$/.test(t) ? t.slice(0, -1) : t; // '발렌시아전' → '발렌시아'
+  });
+  const core = norm.filter((t) => !VIDEO_GENERIC_WORDS.has(t));
+  return { all: norm, core: core.length ? core : norm };
+}
+function cardVideoNames(card) {
+  const al = Array.isArray(card.aliases) ? card.aliases.filter((a) => typeof a === 'string' && a.trim()) : [];
+  return [card.keyword, ...al];
+}
+
 function keywordFit(card, title, mode) {
   const full = textKey(card.keyword);
   const tk = textKey(title);
   if (!full) return 0;
   if (mode === 'clips') return CLIP_FIRST_GROUPS.includes(card.group) ? (tk.includes(full) ? 1 : 0) : clipFit(card, title);
-  const tokens = String(card.keyword).split(/\s+/).map(textKey).filter((t) => t.length >= 2);
-  if (!tokens.length) return tk.includes(full) ? 1 : 0;
+  for (const name of cardVideoNames(card)) {
+    const nk = textKey(name);
+    if (nk && tk.includes(nk)) return 1;
+    const coreKey = videoNameTokens(name).core.join('');
+    // 핵심 이름은 3글자 이상이고 숫자만이 아닐 때만 (짧은 말이 우연히 들어간 제목을 막아요)
+    if (coreKey.length >= 3 && !/^\d+$/.test(coreKey) && tk.includes(coreKey)) return 0.9;
+  }
+  const tokens = videoNameTokens(card.keyword).core.filter((t) => t.length >= 2);
+  // 의미 있는 말이 1개뿐이면(예: '듄 파트 3' → '파트') 말 하나로는 판단하지 않아요. 위의 전체·핵심 이름 일치만 인정해요
+  if (tokens.length < 2) return 0;
   const longest = tokens.reduce((a, b) => (b.length > a.length ? b : a));
   const hit = tokens.filter((t) => tk.includes(t)).length;
   const need = tokens.length <= 2 ? tokens.length : Math.max(2, Math.ceil(tokens.length / 2)); // 2026-10-22: 2/3 → 절반(최소 2개)
