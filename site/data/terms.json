@@ -1,7 +1,54 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-17T09:46:43+09:00",
+  "updatedAt": "2026-12-17T14:46:53+09:00",
   "terms": [
+    {
+      "id": "skz-replay-2026-pt2-dec17",
+      "date": "2026-12-17",
+      "group": "ent",
+      "cat": "음악",
+      "keyword": "스트레이 키즈 Irreplaceable",
+      "aliases": [
+        "SKZ-REPLAY 2026 Pt.2"
+      ],
+      "line": "17일 오후 2시 21곡 담은 디지털 앨범을 냈어요",
+      "meaning": "스트레이 키즈가 17일 오후 2시 디지털 앨범 'SKZ-REPLAY 2026 Pt.2'를 냈어요. 타이틀곡 'Irreplaceable'을 포함해 모두 21곡이 담겼어요.",
+      "why": [
+        "지난 8월에 나온 'SKZ-REPLAY 2026 Pt.1'에 이은 두 번째 앨범이에요.",
+        "소속사 JYP엔터테인먼트는 15일 공식 SNS에 눈보라 치는 밤을 배경으로 한 타이틀곡 뮤직비디오 티저를 공개했어요.",
+        "스트레이 키즈는 내년 1월 1일과 2일 서울 고척스카이돔에서 공연을 열어요."
+      ],
+      "stat": {
+        "value": "21곡",
+        "label": "새 디지털 앨범 수록곡"
+      },
+      "sources": [
+        {
+          "name": "톱스타뉴스",
+          "title": "스트레이 키즈, 오늘 디지털 앨범 공개",
+          "url": "https://www.topstarnews.net/news/articleView.html?idxno=16302857",
+          "published": "2026-12-17",
+          "role": "report",
+          "note": "17일 오후 2시 발매, 21곡, Pt.1에 이은 앨범임을 확인했어요"
+        },
+        {
+          "name": "조이뉴스24",
+          "title": "눈보라 속 스트레이 키즈, 'Irreplaceable'로 서정적 변신",
+          "url": "https://www.joynews24.com/view/2037861",
+          "published": "2026-12-16",
+          "role": "cross",
+          "note": "발매 시각, 21곡, 1월 1~2일 고척 공연을 따로 확인했어요"
+        },
+        {
+          "name": "싱글리스트",
+          "title": "스트레이 키즈, 신곡 'Irreplaceable' 뮤직비디오 티저 공개",
+          "url": "https://www.slist.kr/news/articleView.html?idxno=790162",
+          "published": "2026-12-16",
+          "role": "cross",
+          "note": "15일 공식 SNS 티저 공개와 눈보라 밤 배경을 확인했어요"
+        }
+      ]
+    },
     {
       "id": "chiikawa-happy-meal",
       "date": "2026-12-17",
