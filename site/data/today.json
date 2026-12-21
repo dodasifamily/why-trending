@@ -1,8 +1,88 @@
 {
   "schema": 1,
   "date": "2026-12-21",
-  "updatedAt": "2026-12-21T12:21:32+09:00",
+  "updatedAt": "2026-12-21T14:48:04+09:00",
   "cards": [
+    {
+      "id": "iu-unknown-person-tracklist",
+      "date": "2026-12-21",
+      "group": "ent",
+      "cat": "음악",
+      "keyword": "아이유 정규 6집 트랙리스트",
+      "aliases": [
+        "IU Unknown Person",
+        "Good girl recipe"
+      ],
+      "line": "21일 12곡과 타이틀곡 'Good girl recipe'를 공개했어요",
+      "meaning": "아이유가 2027년 1월 4일 오후 6시에 내는 정규 6집 'Unknown Person'의 수록곡 12곡을 21일 공개했어요. 타이틀곡은 두 번째 트랙 'Good girl recipe'이고, 12곡 모두 아이유 혼자 작사했어요.",
+      "why": [
+        "2021년 3월 정규 5집 'LILAC' 이후 약 6년 만에 나오는 정규 앨범이라 관심이 커요.",
+        "스타뉴스에 따르면 소속사 EDAM엔터테인먼트가 21일 아이유의 개인·공식 인스타그램에 트랙리스트 이미지 2종을 올렸고, 개인 계정 이미지에는 식탁 위 소품 곳곳에 곡명이 숨어 있어요.",
+        "한국아이닷컴은 12곡 가운데 7곡에 해외 작곡진이 참여했고, 피처링 없이 전곡을 아이유가 불렀다고 전했어요."
+      ],
+      "stat": {
+        "value": "12곡",
+        "label": "정규 6집 수록곡 수"
+      },
+      "sources": [
+        {
+          "name": "스타뉴스",
+          "title": "아이유, '라일락' 이후 진솔한 고백..정규 6집 트랙리스트 공개",
+          "url": "https://www.starnewskorea.com/music/2026/12/21/2026122108041791325",
+          "published": "2026-12-21",
+          "role": "report",
+          "note": "12곡·타이틀곡·1월 4일 발매와 공개 방식을 확인했어요"
+        },
+        {
+          "name": "한국아이닷컴",
+          "title": "아이유, 정규 6집 해외 작곡진 대거 참여…총 12곡 수록",
+          "url": "https://www.hankooki.com/news/articleView.html?idxno=351242",
+          "published": "2026-12-21",
+          "role": "cross",
+          "note": "해외 작곡진 7곡과 LILAC 이후 6년 만임을 확인했어요"
+        },
+        {
+          "name": "머니투데이",
+          "title": "아이유, 정규 6집 12곡 작사가는 한 명뿐..트랙리스트 공개",
+          "url": "https://supple.kr/news/cmxwly3no0hhosz9ug3ktg673",
+          "published": "2026-12-21",
+          "role": "cross",
+          "note": "12곡 전곡 단독 작사와 피처링 없음을 확인했어요"
+        }
+      ]
+    },
+    {
+      "id": "sudden-attack-extraction-mode",
+      "date": "2026-12-21",
+      "group": "game",
+      "cat": "업데이트",
+      "keyword": "서든어택 탈출전",
+      "line": "21일 사전 등록을 열고 1월 1일 시범 운영해요",
+      "meaning": "넥슨의 총 게임 '서든어택'에 새로 생기는 '탈출전' 모드예요. 기계 AI와 다른 이용자를 상대로 싸워 전리품을 얻은 뒤 빠져나가는 PvPvE 방식이고, 2027년 1월 1일부터 시범 운영해요.",
+      "why": [
+        "넥슨은 19일 잠실 DN 콜로세움에서 연 '2026 파이널 시즌 디렉터 라이브 쇼케이스'에서 탈출전을 처음 공개했고, 21일 보도자료로 내용을 알렸어요.",
+        "경향게임스에 따르면 사전 등록은 21일 오전 10시에 시작해 1월 1일 점검 직전까지 이어지고, 본편 영상은 1월 1일 공개돼요.",
+        "인벤은 시범 운영 기간에 전용 임무와 캐릭터 성장 시스템이 더해지고, 넥슨이 이용자 의견을 반영해 정식 서비스를 준비한다고 전했어요."
+      ],
+      "sources": [
+        {
+          "name": "경향게임스",
+          "title": "'서든어택' 신규 모드 '탈출전' 내년 1월 1일 시범 운영",
+          "url": "https://www.khgames.co.kr/news/articleView.html?idxno=311582",
+          "published": "2026-12-21",
+          "role": "report",
+          "note": "사전 등록 기간과 1월 1일 시범 운영, 쇼케이스를 확인했어요"
+        },
+        {
+          "name": "인벤",
+          "title": "서든어택 탈출전, 2027년 1월 1일 시범 서비스",
+          "url": "https://www.inven.co.kr/webzine/news/?news=324814",
+          "published": "2026-12-21",
+          "role": "cross",
+          "note": "PvPvE 방식과 시범 기간 추가 콘텐츠를 확인했어요"
+        }
+      ]
+    },
     {
       "id": "meringue-roll-craze-2026",
       "date": "2026-12-21",
