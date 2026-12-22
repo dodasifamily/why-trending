@@ -1,8 +1,57 @@
 {
   "schema": 1,
   "date": "2026-12-22",
-  "updatedAt": "2026-12-22T09:11:32+09:00",
+  "updatedAt": "2026-12-22T09:52:15+09:00",
   "cards": [
+    {
+      "id": "megabonk-developer-dani",
+      "date": "2026-12-22",
+      "group": "game",
+      "cat": "인디",
+      "keyword": "메가봉크 개발자 정체",
+      "aliases": [
+        "Megabonk",
+        "메가봉크"
+      ],
+      "line": "유튜버 다니가 18일 메가봉크 개발자라고 밝혔어요",
+      "meaning": "400만 장이 팔린 스팀 인디 게임 '메가봉크(Megabonk)'를 만든 개발자 '베디나드(Vedinad)'가 370만 구독자를 둔 유튜버 겸 인디 개발자 다니(Dani)였다는 사실이 본인 영상으로 알려졌어요.",
+      "why": [
+        "인벤에 따르면 다니는 18일 자신의 채널에 올린 영상에서 메가봉크 제작자가 자신이라고 밝혔고, 이 영상은 21일 기준 조회수 1,000만 회를 넘었어요.",
+        "다니는 원래 활동명과 구독자의 도움 없이도 게임이 흥행할 수 있는지 시험하려고 베디나드라는 이름을 썼다고 설명했어요.",
+        "IGN·PC Gamer·Eurogamer 등 해외 매체도 이 소식을 전했고, 게임메카는 다니의 예전 게임 '크랩 게임'의 스팀 일 최고 동시접속자가 1,000명 안팎에서 4만 명 가까이로 늘었다고 전했어요."
+      ],
+      "stat": {
+        "value": "400만 장",
+        "label": "메가봉크 판매량",
+        "dir": "up"
+      },
+      "sources": [
+        {
+          "name": "인벤",
+          "title": "정체 숨긴 370만 구독자 유튜버의 실험, 무명의 '메가봉크'는 어떻게 성공했나",
+          "url": "https://www.inven.co.kr/webzine/news/?news=324826",
+          "published": "2026-12-21",
+          "role": "report",
+          "note": "18일 영상 공개, 조회수 1,000만 회, 400만 장 판매를 확인했어요"
+        },
+        {
+          "name": "게임메카",
+          "title": "[오늘의 스팀] 유명인이 개발했대! 크랩 게임 동접 급증",
+          "url": "https://www.gamemeca.com/view.php?gid=1786097",
+          "published": "2026-12-21",
+          "role": "cross",
+          "note": "다니가 베디나드라고 밝힌 영상과 크랩 게임 동접 증가를 확인했어요"
+        },
+        {
+          "name": "스페셜타임스",
+          "title": "Megabonk 개발자 정체, YouTuber DaniDev로 드러나",
+          "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=500583",
+          "published": "2026-12-21",
+          "role": "cross",
+          "note": "IGN·PC Gamer·Eurogamer 보도 내용을 확인했어요"
+        }
+      ]
+    },
     {
       "id": "kosdaq-drop-oct26",
       "date": "2026-12-22",
