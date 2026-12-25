@@ -1,8 +1,51 @@
 {
   "schema": 1,
   "date": "2026-12-25",
-  "updatedAt": "2026-12-25T09:47:06+09:00",
+  "updatedAt": "2026-12-25T12:17:11+09:00",
   "cards": [
+    {
+      "id": "netflix-mission-cross-2-dec25",
+      "date": "2026-12-25",
+      "group": "ent",
+      "cat": "OTT",
+      "keyword": "크로스 2",
+      "aliases": [
+        "Mission: Cross 2"
+      ],
+      "line": "25일 성탄절, 넷플릭스로 전 세계에 공개돼요",
+      "meaning": "황정민·염정아 주연의 넷플릭스 액션 코미디 영화 '크로스'의 2편이에요. 전편에 이어 두 배우가 부부 강무와 미선을 맡아, 정체불명의 조직이 빼돌리려는 국보급 유물을 되찾는 작전에 나서는 이야기예요.",
+      "why": [
+        "넷플릭스는 '크로스 2'를 12월 25일 크리스마스에 전 세계에 공개한다고 예고했어요.",
+        "뉴스1·톱스타뉴스·bnt뉴스가 24일 크리스마스 연휴 OTT 신작을 정리하며 이 작품을 소개했어요.",
+        "정만식·윤경호·임성재·차인표·김국희도 출연한다고 톱스타뉴스와 bnt뉴스가 전했어요."
+      ],
+      "sources": [
+        {
+          "name": "톱스타뉴스",
+          "title": "크리스마스 OTT 신작 라인업",
+          "url": "https://www.topstarnews.net/news/articleView.html?idxno=16308268",
+          "published": "2026-12-24",
+          "role": "report",
+          "note": "12월 25일 전 세계 공개, 주연과 줄거리, 출연진을 확인했어요"
+        },
+        {
+          "name": "bnt뉴스",
+          "title": "넷플릭스 12월 넷째 주 신작 라인업",
+          "url": "https://www.bntnews.co.kr/article/view/bnt202612240255",
+          "published": "2026-12-24",
+          "role": "cross",
+          "note": "25일 공개와 유물을 되찾는 줄거리, 출연진을 확인했어요"
+        },
+        {
+          "name": "뉴스1",
+          "title": "크리스마스 안방극장 잡아라…OTT, 특별관부터 독점 신작까지",
+          "url": "https://www.news1.kr/it-science/internet-platform/6396905",
+          "published": "2026-12-24",
+          "role": "cross",
+          "note": "넷플릭스가 25일 크로스 2를 전 세계에 공개하는 것을 확인했어요"
+        }
+      ]
+    },
     {
       "id": "sbs-gayo-daejeon-30th-2026",
       "date": "2026-12-25",
