@@ -584,7 +584,7 @@ function validateMedia(card, where) {
     const w = `${where}.media[${i}]`;
     if (!m || typeof m !== 'object' || Array.isArray(m)) return err(w, '객체가 아니에요');
     if (m.type !== 'video') return err(w, "type 은 'video' 만 쓸 수 있어요");
-    const extra = Object.keys(m).filter((k) => !['type', 'provider', 'id', 'kind', 'channel', 'title', 'from'].includes(k));
+    const extra = Object.keys(m).filter((k) => !['type', 'provider', 'id', 'kind', 'channel', 'title', 'from', 'related'].includes(k));
     if (extra.length) err(w, `쓸 수 없는 항목이 있어요: ${extra.join(', ')}`);
     if (m.provider !== 'youtube') err(w, "provider 는 'youtube' 여야 해요");
     if (typeof m.id !== 'string' || !YOUTUBE_ID.test(m.id)) err(w, 'id 는 유튜브 영상 주소의 11글자 번호여야 해요 (영문·숫자·-·_)');
@@ -621,6 +621,7 @@ function validateMedia(card, where) {
       err(w, `'${m.channel}' 은(는) 뉴스 채널 허용 목록에 없어요. 방송·언론사 채널이 맞다면 content.mjs 의 NEWS_CHANNELS 에 먼저 추가하고, 아니면 official(당사자 공식 채널)인 경우에만 쓰세요`);
     }
     if (m.from !== undefined && !from) err(w, 'from 을 쓴다면 이 카드의 출처(sources)에 들어 있는 기사 주소여야 해요');
+    if (m.related !== undefined && m.related !== true) err(w, 'related 는 쓸 때 true 만 돼요 (같은 소식을 다룬 관련 보도 영상이라는 표시)');
   });
 }
 
@@ -1303,8 +1304,30 @@ function keywordFit(card, title, mode) {
   return hit + extra >= 3 ? Math.min(0.6, (hit + extra) / (tokens.length + 3)) : 0;
 }
 
+// 2026-12-26 사용자 요청('영상이 안 붙은 내용은 유사 영상을 검토해서 붙여줘'): 뉴스·공식 채널의 같은 소식 보도가 카드 키워드를
+// 다른 말로 쓴 경우(예: '허훈 후반 24점' ↔ SBS '3점슛 6개·27점 원맨쇼..연패 탈출 이끈 허훈')를 '관련 보도 영상'으로 붙여요.
+// 조건: 키워드의 이름 말(숫자 없는 2글자 이상) 1개 이상이 제목에 있고, 키워드·한 줄 요약·뜻풀이 첫 문장의 말을 합쳐 서로 다른 말 2개 이상이 제목에 있어요.
+// 허용 채널·날짜 범위·시황 날짜 규칙은 그대로 지켜요. 붙인 영상에는 related: true 를 달아 앱이 '관련 보도'라고 알려요.
+function relatedFit(card, title) {
+  const tk = textKey(title);
+  if (!tk) return 0;
+  const strip = (t) => textKey(t).replace(/(에서|으로|까지|부터|이|가|은|는|을|를|의|에|로|와|과|도|만)$/, '');
+  const nameTokens = videoNameTokens(card.keyword).core.filter((t) => t.length >= 2 && !/\d/.test(t));
+  const kwHit = nameTokens.filter((t) => tk.includes(t));
+  if (!kwHit.length) return 0;
+  const firstMeaning = String(card.meaning || '').split(/(?<=[.!?요])\s+/)[0] || '';
+  const more = `${card.line || ''} ${firstMeaning}`
+    .replace(/[^0-9A-Za-z가-힣\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => !/요$/.test(t))
+    .map(strip)
+    .filter((t) => t.length >= 2 && !/^\d+$/.test(t) && !VIDEO_GENERIC_WORDS.has(t));
+  const all = new Set([...kwHit, ...more.filter((t) => tk.includes(t))]);
+  return all.size >= 2 ? Math.min(0.4, all.size / 10) : 0;
+}
+
 // videos.list 가 돌려준 영상 하나가 이 카드에 붙여도 되는지 따져요. 되면 { v }, 안 되면 { why }
-function evaluateVideo(it, card, mode) {
+function evaluateVideo(it, card, mode, related = false) {
   const sn = (it && it.snippet) || {};
   const cd = (it && it.contentDetails) || {};
   const st = (it && it.status) || {};
@@ -1332,7 +1355,7 @@ function evaluateVideo(it, card, mode) {
   if (VIDEO_TITLE_BLOCKED.test(title) || VIDEO_TITLE_BLOCKED.test(channel)) return { why: '반응·모음·자극적인 제목' };
   const ruleWhy = videoRuleWhy(card, mode, { id, title, channel, published });
   if (ruleWhy) return { why: ruleWhy };
-  const fit = keywordFit(card, title, mode);
+  const fit = related ? relatedFit(card, title) : keywordFit(card, title, mode);
   if (!fit) return { why: '제목에 키워드 없음' };
   const views = Number(it.statistics && it.statistics.viewCount);
   if (mode === 'news') {
@@ -1354,7 +1377,7 @@ function evaluateVideo(it, card, mode) {
     const around = [title, channel, ...(Array.isArray(sn.tags) ? sn.tags : []), String(sn.description || '').slice(0, 400)].join(' ');
     if (CLIP_TITLE_BLOCKED.test(around)) return { why: '아이(미성년자) 단서' };
   }
-  return { v: { id, channel, title: title.slice(0, VIDEO_TITLE_MAX), published, views: Number.isFinite(views) ? Math.floor(views) : 0, fit, official } };
+  return { v: { id, channel, title: title.slice(0, VIDEO_TITLE_MAX), published, views: Number.isFinite(views) ? Math.floor(views) : 0, fit, official, related } };
 }
 
 // 통과한 영상 가운데 카드에 붙일 것을 골라요. 뉴스는 1개(media), 밈은 조회수 순 CLIP_MAX 개(clips, 채널이 겹치지 않게 먼저)
@@ -1362,7 +1385,9 @@ function chooseVideos(passed, mode) {
   if (!passed.length) return null;
   if (mode === 'news') {
     const best = [...passed].sort((a, b) => b.fit - a.fit || b.views - a.views || b.published - a.published)[0];
-    return { media: { type: 'video', provider: 'youtube', id: best.id, kind: best.official ? 'official' : 'news', channel: best.channel, title: best.title }, info: [best] };
+    const media = { type: 'video', provider: 'youtube', id: best.id, kind: best.official ? 'official' : 'news', channel: best.channel, title: best.title };
+    if (best.related) media.related = true;
+    return { media, info: [best] };
   }
   const sorted = [...passed].sort((a, b) => b.views - a.views);
   const out = [];
@@ -1428,7 +1453,16 @@ async function searchPick(card, mode, key, stat) {
     if (r.why === '허용 채널 아님') foreign[ch] = (foreign[ch] || 0) + 1;
     else if (ch && near.length < 3) near.push(`${ch} | ${htmlDecode(sn.title).trim().slice(0, 60)} → ${r.why}`);
   }
-  const chosen = chooseVideos(passed, mode);
+  let chosen = chooseVideos(passed, mode);
+  // 같은 검색 결과를 '관련 보도' 기준으로 한 번 더 봐요 (검색을 더 쓰지 않아요)
+  if (!chosen && mode === 'news') {
+    const rel = [];
+    for (const it of details) {
+      const r = evaluateVideo(it, card, mode, true);
+      if (r.v) rel.push(r.v);
+    }
+    chosen = chooseVideos(rel, mode);
+  }
   if (!chosen) {
     const top = Object.entries(why).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} ${n}`).join(', ');
     const chans = Object.entries(foreign).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${k.slice(0, 30)} ${n}`).join(', ');
