@@ -641,24 +641,56 @@
     return h('span', { class: 'pill' }, gdot(c.group), c.cat);
   }
 
+  // 2026-12-26 사용자 요청('UI가 더 직관적이고 가독성이 높았으면'): 목록 카드에 영상 미리보기 그림을 보여주고,
+  // 형광펜 제목 대신 굵은 본문 글꼴 제목, 아래에 출처 수·영상 여부를 한 줄로 보여줘요.
+  /** 목록에 보여줄 영상 미리보기 번호 (해설 맨 위 영상과 같은 것). 없으면 '' */
+  function thumbId(c) {
+    const v = videoOf(c) || clipsOf(c)[0];
+    return v && YOUTUBE_ID.test(String(v.id)) ? String(v.id) : '';
+  }
+  function thumbImg(id, cls) {
+    const img = h('img', { class: cls, src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+    // 그림을 못 받으면(오프라인 등) 검은 빈칸이 남지 않게 미리보기 자리를 통째로 빼요
+    img.addEventListener('error', () => {
+      const box = img.parentNode;
+      if (box && box.parentNode) {
+        box.parentNode.classList.remove('hasthumb');
+        box.remove();
+      }
+    });
+    return img;
+  }
+  function cardMeta(c) {
+    const n = Array.isArray(c.sources) ? c.sources.length : 0;
+    return h('span', { class: 'cmeta' }, h('span', { class: 'cfacts' }, n ? `출처 ${n}곳` : '', thumbId(c) ? h('span', { class: 'cvid' }, icon('play', 12), '영상') : null), h('span', { class: 'cgo' }, '자세히', icon('right', 14)));
+  }
   function cardButton(c) {
+    const tid = thumbId(c);
     return h(
       'button',
-      { class: 'card', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
+      { class: tid ? 'card hasthumb' : 'card', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
+      tid ? h('span', { class: 'cthumb', 'aria-hidden': 'true' }, thumbImg(tid, 'cimg'), h('span', { class: 'cplay' }, icon('play', 14))) : null,
       h('span', { class: 'ctop' }, h('span', { class: 'cpills' }, catPill(c), runTag(c)), dayTag(c.date)),
-      h('span', { class: 'kw' }, h('span', { class: 'hl' }, c.keyword)),
+      h('span', { class: 'kw' }, c.keyword),
       h('span', { class: 'ln' }, c.line),
-      h('span', { class: 'more' }, h('span', null, '왜 화제인지 보기'), icon('right'))
+      cardMeta(c)
     );
   }
 
   /** 목록용 작은 카드. 분야별 목록에서는 세부 분류 + 날짜, 검색 화면에서는 분야 점(withDot)도 같이 */
   function termRow(c, withDate, withDot) {
+    const tid = thumbId(c);
     return h(
       'button',
-      { class: 'term', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
-      h('span', { class: 'row' }, h('span', { class: 'nm' }, c.keyword), withDate ? h('span', { class: 'tg' }, withDot ? gdot(c.group) : null, h('span', { class: 'tcat' }, c.cat), runTag(c), dayTag(c.date)) : h('span', { class: 'tg' }, gdot(c.group), c.cat)),
-      h('span', { class: 'ml', style: 'display:block' }, c.line)
+      { class: tid ? 'term hasthumb' : 'term', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
+      h(
+        'span',
+        { class: 'tbody' },
+        h('span', { class: 'tg' }, withDot || !withDate ? gdot(c.group) : null, h('span', { class: 'tcat' }, c.cat), withDate ? runTag(c) : null, withDate ? dayTag(c.date) : null),
+        h('span', { class: 'nm' }, c.keyword),
+        h('span', { class: 'ml' }, c.line)
+      ),
+      tid ? h('span', { class: 'tthumb', 'aria-hidden': 'true' }, thumbImg(tid, 'timg'), h('span', { class: 'tplay' }, icon('play', 10))) : null
     );
   }
 
@@ -752,8 +784,8 @@
     return h(
       'div',
       { class: 'mycats' },
-      h('div', { class: 'mytop' }, h('span', { class: 'mylabel' }, '내 분야'), h('button', { class: 'linkbtn', type: 'button', 'aria-label': '내 분야 바꾸기', onclick: () => go('/pick') }, '바꾸기')),
-      h('div', { class: 'mypills' }, pills),
+      // 2026-12-26: '내 분야'·분야·'바꾸기'를 한 줄로 모아 첫 화면에서 이슈가 더 빨리 보이게
+      h('div', { class: 'mytop' }, h('span', { class: 'mylabel' }, '내 분야'), h('div', { class: 'mypills' }, pills), h('button', { class: 'linkbtn', type: 'button', 'aria-label': '내 분야 바꾸기', onclick: () => go('/pick') }, '바꾸기')),
       h('p', { class: 'mywin' }, windowNote(days, mine.length))
     );
   }
@@ -765,7 +797,7 @@
       S.revNotice = false; // 분야가 바뀐 걸 알리는 화면은 한 번만 보여줘요
       return renderPicker(false, true);
     }
-    const nodes = [brandRow(S.today ? koDate(S.today.date) : ''), h('h1', { class: 'hero' }, '지금 화제인 이슈,', h('br'), h('span', { class: 'hl' }, '30초 해설'))];
+    const nodes = [brandRow(S.today ? koDate(S.today.date) : ''), h('h1', { class: 'hero' }, '지금 화제인 이슈, ', h('span', { class: 'heroem' }, '30초 해설'))];
 
     if (!S.today) {
       if (S.todayState === 'error') nodes.push(errorBox('해설을 불러오지 못했어요', '인터넷 연결을 확인하고 다시 시도해 주세요.', () => refreshData(true)));
@@ -1045,7 +1077,7 @@
     if (channel) {
       // 소식의 당사자(공식 채널)나 방송·언론사가 올린 영상
       const title = typeof m.title === 'string' && m.title.trim() ? m.title.trim().slice(0, 120) : c.keyword;
-      return { id, title, credit: `${m.kind === 'news' ? '뉴스 영상' : '공식 채널 영상'} · ${channel}` };
+      return { id, title, credit: `${m.related ? '관련 보도 영상' : m.kind === 'news' ? '뉴스 영상' : '공식 채널 영상'} · ${channel}` };
     }
     // 예전 형식: 출처로 단 기사에 실린 영상
     const src = (c.sources || []).find((s) => s && s.url === m.from);
@@ -1431,7 +1463,7 @@
   }
 
   function section(title, ...children) {
-    return h('section', { class: 'sec' }, h('h2', null, title), ...children);
+    return h('section', { class: 'sec dsec' }, h('h2', null, title), ...children);
   }
 
   let navigatedInApp = false; // 앱 안에서 화면을 한 번이라도 앞으로 넘겼는지
@@ -1474,7 +1506,7 @@
       ),
       // 해설 날짜를 위쪽에 보여줘요 (2026-10-22: 어제 소식이 오늘 것처럼 읽히지 않게)
       h('div', { class: 'dtop' }, catPill(c), dayTag(c.date)),
-      h('h1', { class: 'dh1' }, h('span', { class: 'hl' }, c.keyword)),
+      h('h1', { class: 'dh1' }, c.keyword),
       h('p', { class: 'dline' }, c.line),
       statLine(c),
       // 3일이 지난 해설(분야를 적게 골라 지난 이슈까지 보거나, 링크·검색으로 연 경우): 열어 주되 지난 소식이라고 알려줘요

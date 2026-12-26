@@ -1130,12 +1130,16 @@ const CLIP_HYPE_BLOCKED = /희소식|대박|역대급|긴급|굴욕|참패|미�
 const isMarketCard = (card) =>
   card.group === 'econ' && (/^(증시|환율|국제유가|유가|금리|시황|채권)$/.test(String(card.cat || '')) || /증시|코스피|코스닥|나스닥|다우|S&P|환율|유가/.test(String(card.keyword || '')));
 // 검색 결과와 기록(캐시)에서 꺼낸 영상 모두에 쓰는 추가 기준. 걸리면 이유, 아니면 빈 문자열
-function videoRuleWhy(card, mode, { id, title, channel, published }) {
+const FIND_RELATED_DAYS = 2; // '관련 보도 영상'은 카드 날짜 앞뒤 이만큼 안에 올라온 것만 (다른 경기·다른 날 보도가 붙지 않게)
+function videoRuleWhy(card, mode, { id, title, channel, published, related }) {
   if (VIDEO_BLOCK_IDS.includes(id)) return '막아 둔 영상';
   if (VIDEO_PROMO_BLOCKED.test(String(title || '')) || VIDEO_PROMO_BLOCKED.test(String(channel || ''))) return '투자 권유로 읽힐 수 있는 제목';
   const start = Date.parse(`${card.date}T00:00:00+09:00`);
   if (!Number.isFinite(start) || !Number.isFinite(published)) return '';
   if (mode === 'news' && isMarketCard(card) && published < start) return '다른 날 시황 영상';
+  // 2026-12-26: '관련 보도 영상'은 같은 이름이 나오는 그 무렵 보도만. 시황(매일 바뀌는 숫자) 카드에는 붙이지 않아요
+  if (related && isMarketCard(card)) return '시황 카드의 관련 영상';
+  if (related && (published < start - FIND_RELATED_DAYS * DAY_MS || published > start + (FIND_RELATED_DAYS + 1) * DAY_MS)) return '관련 영상 날짜 범위 밖';
   if (mode === 'clips' && !CLIP_FIRST_GROUPS.includes(card.group)) {
     if (CLIP_HYPE_BLOCKED.test(String(title || ''))) return '과장된 제목';
     if (published < start - FIND_CLIP_FALLBACK_DAYS * DAY_MS) return '카드 날짜보다 먼저 올라온 영상';
@@ -1151,7 +1155,7 @@ function cachedPickWhy(card, hit) {
   const ids = hit.pick.media ? [hit.pick.media.id] : (hit.pick.clips || []).map((x) => x && x.id);
   if (ids.some((x) => VIDEO_BLOCK_IDS.includes(x))) return '막아 둔 영상';
   for (const v of Array.isArray(hit.info) ? hit.info : []) {
-    const why = videoRuleWhy(card, mode, { id: v && v.id, title: v && v.title, channel: v && v.channel, published: Number(v && v.published) });
+    const why = videoRuleWhy(card, mode, { id: v && v.id, title: v && v.title, channel: v && v.channel, published: Number(v && v.published), related: !!(v && v.related) || !!(hit.pick.media && hit.pick.media.related) });
     if (why) return why;
   }
   return '';
@@ -1353,7 +1357,7 @@ function evaluateVideo(it, card, mode, related = false) {
   if (!Number.isFinite(published)) return { why: '올린 날 없음' };
   if (hasBlockedWord(title) || hasBlockedWord(channel)) return { why: '금지어' };
   if (VIDEO_TITLE_BLOCKED.test(title) || VIDEO_TITLE_BLOCKED.test(channel)) return { why: '반응·모음·자극적인 제목' };
-  const ruleWhy = videoRuleWhy(card, mode, { id, title, channel, published });
+  const ruleWhy = videoRuleWhy(card, mode, { id, title, channel, published, related });
   if (ruleWhy) return { why: ruleWhy };
   const fit = related ? relatedFit(card, title) : keywordFit(card, title, mode);
   if (!fit) return { why: '제목에 키워드 없음' };
