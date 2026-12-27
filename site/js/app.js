@@ -123,7 +123,8 @@
     econ: '<path d="M4 20h16M6.5 20v-5M11 20v-8M15.5 20v-11"></path><path d="M5 9.5l4-3.5 3 2 6.5-4.5"></path><path d="M15 3.5h3.5V7"></path>',
     life: '<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"></path><path d="M16 10.5h1.2a2.3 2.3 0 0 1 0 4.6H16"></path><path d="M8.5 3.5v2.2M12 3.5v2.2"></path><path d="M6.5 21h9"></path>',
     world: '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.6 2.4 4 5.4 4 9s-1.4 6.6-4 9c-2.6-2.4-4-5.4-4-9s1.4-6.6 4-9z"></path>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"></path>'
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"></path>',
+    tune: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle>'
   };
   function icon(name, size) {
     const s = size || 18;
@@ -660,19 +661,52 @@
     });
     return img;
   }
+  // 2026-12-27 (0.5.3): 영상이 없는 카드는 그림 대신 카드의 핵심 숫자(stat)를 분야 색 칸에 크게 보여줘요.
+  // 언론사 사진·영화 포스터는 저작권 때문에, AI 그림은 실제 사진으로 오해할 수 있어서 쓰지 않아요.
+  /** 숫자 칸에 보여줄 값 (짧은 값만). 없으면 null */
+  function statOf(c) {
+    const st = c && c.stat;
+    if (!st || typeof st.value !== 'string' || !st.value || st.value.length > 12) return null;
+    return { value: st.value, label: typeof st.label === 'string' ? st.label : '' };
+  }
+  function statTile(c, cls, withLabel) {
+    const st = statOf(c);
+    if (!st) return null;
+    const col = groupColors(groupOf(c.group));
+    return h(
+      'span',
+      { class: cls, 'aria-hidden': 'true', style: `background:linear-gradient(135deg, ${col.a1}, ${col.a2});color:${col.ink}` },
+      h('span', { class: 'stv' }, st.value),
+      withLabel && st.label ? h('span', { class: 'stl' }, st.label) : null
+    );
+  }
   function cardMeta(c) {
     const n = Array.isArray(c.sources) ? c.sources.length : 0;
-    return h('span', { class: 'cmeta' }, h('span', { class: 'cfacts' }, n ? `출처 ${n}곳` : '', thumbId(c) ? h('span', { class: 'cvid' }, icon('play', 12), '영상') : null), h('span', { class: 'cgo' }, '자세히', icon('right', 14)));
+    return h(
+      'div',
+      { class: 'cmeta' },
+      h('span', { class: 'cfacts' }, n ? `출처 ${n}곳` : '', thumbId(c) ? h('span', { class: 'cvid' }, icon('play', 12), '영상') : null),
+      h('span', { class: 'cacts' },
+        h('button', { class: 'cshare', type: 'button', 'aria-label': `'${c.keyword}' 공유하기`, onclick: () => shareCard(c) }, icon('share', 17)),
+        h('button', { class: 'cgo', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) }, '자세히', icon('right', 14)))
+    );
   }
   function cardButton(c) {
     const tid = thumbId(c);
+    const media = tid
+      ? h('span', { class: 'cthumb', 'aria-hidden': 'true' }, thumbImg(tid, 'cimg'), h('span', { class: 'cplay' }, icon('play', 14)))
+      : statTile(c, 'cthumb cstat', true);
     return h(
-      'button',
-      { class: tid ? 'card hasthumb' : 'card', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
-      tid ? h('span', { class: 'cthumb', 'aria-hidden': 'true' }, thumbImg(tid, 'cimg'), h('span', { class: 'cplay' }, icon('play', 14))) : null,
-      h('span', { class: 'ctop' }, h('span', { class: 'cpills' }, catPill(c), runTag(c)), dayTag(c.date)),
-      h('span', { class: 'kw' }, c.keyword),
-      h('span', { class: 'ln' }, c.line),
+      'div',
+      { class: media ? 'card hasthumb' : 'card' },
+      h(
+        'button',
+        { class: 'cmain', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
+        media,
+        h('span', { class: 'ctop' }, h('span', { class: 'cpills' }, catPill(c), runTag(c)), dayTag(c.date)),
+        h('span', { class: 'kw' }, c.keyword),
+        h('span', { class: 'ln' }, c.line)
+      ),
       cardMeta(c)
     );
   }
@@ -682,7 +716,7 @@
     const tid = thumbId(c);
     return h(
       'button',
-      { class: tid ? 'term hasthumb' : 'term', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
+      { class: tid || statOf(c) ? 'term hasthumb' : 'term', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
       h(
         'span',
         { class: 'tbody' },
@@ -690,7 +724,7 @@
         h('span', { class: 'nm' }, c.keyword),
         h('span', { class: 'ml' }, c.line)
       ),
-      tid ? h('span', { class: 'tthumb', 'aria-hidden': 'true' }, thumbImg(tid, 'timg'), h('span', { class: 'tplay' }, icon('play', 10))) : null
+      tid ? h('span', { class: 'tthumb', 'aria-hidden': 'true' }, thumbImg(tid, 'timg'), h('span', { class: 'tplay' }, icon('play', 10))) : statTile(c, 'tthumb tstat', false)
     );
   }
 
@@ -773,23 +807,26 @@
     ];
   }
 
-  function myCatsRow(days) {
+  // 2026-12-27 (0.5.3): 맨 위 분야 칩 한 줄. 첫 칩은 지금 보고 있는 '내 분야'(또는 모든 분야) 목록,
+  // 나머지 칩은 그 분야 전체 보기, 끝의 조절 아이콘은 내 분야 바꾸기예요. 옆으로 밀어서 더 봐요.
+  function chipsRow(days) {
     const mine = myCats();
     if (!mine) return null;
     const all = mine.length === S.groups.length;
-    // 분야를 눌러 그 분야의 이슈를 지난 것까지 전부 볼 수 있어요 ('모든 분야'는 하나의 분야가 아니라서 누를 수 없어요)
-    const pills = all
-      ? [h('span', { class: 'pill g' }, '모든 분야')]
-      : mine.map((id) => h('button', { class: 'pill g plink', type: 'button', 'aria-label': `${groupOf(id).label} 이슈 전체 보기`, onclick: () => openGroup(id) }, gdot(id), labelNodes(groupOf(id).label)));
+    const order = mine.concat(groupIds().filter((id) => !mine.includes(id)));
     return h(
       'div',
-      { class: 'mycats' },
-      // 2026-12-26: '내 분야'·분야·'바꾸기'를 한 줄로 모아 첫 화면에서 이슈가 더 빨리 보이게
-      h('div', { class: 'mytop' }, h('span', { class: 'mylabel' }, '내 분야'), h('div', { class: 'mypills' }, pills), h('button', { class: 'linkbtn', type: 'button', 'aria-label': '내 분야 바꾸기', onclick: () => go('/pick') }, '바꾸기')),
+      { class: 'chipwrap' },
+      h(
+        'nav',
+        { class: 'chips', 'aria-label': '분야' },
+        h('span', { class: 'chip on', 'aria-current': 'page' }, all ? '모든 분야' : '내 분야'),
+        order.map((id) => h('button', { class: mine.includes(id) || all ? 'chip' : 'chip off', type: 'button', 'aria-label': `${groupOf(id).label} 이슈 전체 보기`, onclick: () => openGroup(id) }, gdot(id), labelNodes(groupOf(id).label))),
+        h('button', { class: 'chip tune', type: 'button', 'aria-label': '내 분야 바꾸기', onclick: () => go('/pick') }, icon('tune', 16), '분야 설정')
+      ),
       h('p', { class: 'mywin' }, windowNote(days, mine.length))
     );
   }
-
   function renderToday(keepScroll) {
     document.title = '왜이슈? – 지금 화제인 이슈, 30초 해설';
     if (S.today && needsPick()) return renderPicker(true); // 처음 실행하면 관심 분야부터 골라요
@@ -810,7 +847,7 @@
       wantArchive(fv.days); // 3일보다 긴 기간이면 지난 이슈 보관함을 받아 와요 (도착하면 이 화면을 다시 그려요)
       const late = daysApart(S.today.date, todayYmd()) >= 2;
       if (late) nodes.push(h('p', { class: 'stale', role: 'status' }, '업데이트가 조금 늦어지고 있어요. 새 이슈가 올라오면 바로 보여드릴게요.'));
-      nodes.push(myCatsRow(fv.days));
+      nodes.push(chipsRow(fv.days));
       if (fv.secs.some((s) => s.cards.length)) {
         const lim = sectionLimit(fv.secs.filter((x) => x.id).length);
         fv.secs.forEach((s) => nodes.push(sectionNode(s, fv.days, lim)));
