@@ -1,6 +1,6 @@
 /* 왜이슈 화면 스타일 */
 :root {
-  --ground: #F2F4F8;
+  --ground: #F6F7F9;
   --card: #FFFFFF;
   --ink: #14161C;
   --body: #3A3F4F;
@@ -771,8 +771,29 @@ a { color: inherit; }
 .card .cstat .stl { margin-top: 6px; font-size: 13px; font-weight: 600; opacity: 0.9; }
 .term .tstat .stv { padding: 0 4px; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: -0.3px; word-break: keep-all; }
 
-/* 목록에서는 '오늘'이 당연해서 빼고, 어제·그저께 같은 날짜만 보여줘요 */
-.card .dtag.now, .term .dtag.now { display: none; }
 .term .tg { color: var(--body); }
 .sechl { font-size: 17px; font-weight: 800; color: var(--ink); }
 .sechl .secn { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* ---------- 0.5.3 색감 (2026-12-27 사용자 요청: 제미나이 시안처럼 밝고 부드럽게) ---------- */
+.brand { font-family: var(--text); font-size: 26px; font-weight: 800; letter-spacing: -0.5px; color: var(--ink); }
+.brand span { color: var(--cobalt); }
+.brandrow .date { font-size: 13px; color: var(--muted); }
+.hero { margin: 6px 0 16px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.hero .heroem { color: var(--cobalt); font-weight: 700; }
+.chip { border-color: #E3E6EC; }
+.chip.on { background: #232A3B; border-color: #232A3B; }
+.chip.off { color: var(--body); }
+.chip.tune { width: 40px; padding: 0; justify-content: center; border-color: transparent; background: none; color: var(--body); }
+.chipwrap .mywin { display: flex; align-items: center; gap: 6px; margin: 10px 20px 0; padding: 9px 12px; border-radius: 10px; background: #EEF0F4; color: var(--body); }
+.chipwrap .mywin svg { flex: none; color: var(--muted); }
+.card, .term { border-color: transparent; box-shadow: 0 2px 12px rgba(25, 35, 70, 0.07); }
+.card { border-radius: 18px; }
+.term { border-radius: 16px; }
+.pill.cat { padding: 3px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; }
+.dtag.now { padding: 3px 9px; border-radius: 7px; background: #FFF2BF; color: #8A6100; }
+.runtag { padding: 3px 8px; border-radius: 7px; background: #EEF0F4; color: var(--body); }
+.card .cfacts { padding: 5px 10px; border-radius: 8px; background: #F2F4F7; font-size: 12px; color: var(--body); }
+.card .cmeta { border-top: 0; padding-top: 0; }
+.card .cshare { color: var(--muted); }
+.term .tg .tcat { font-weight: 700; }

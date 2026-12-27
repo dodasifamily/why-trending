@@ -638,8 +638,23 @@
     return h('div', { class: 'box', role: 'alert' }, h('h2', null, title), h('p', null, text), onRetry && h('button', { class: 'btn primary', type: 'button', onclick: onRetry }, '다시 시도'));
   }
 
+  // 2026-12-27 (0.5.3, 사용자 요청 '제미나이 안의 색감'): 분야 색을 옅게 깐 파스텔 칸 + 진한 분야 색 글씨
+  function hexRgb(hex) {
+    const v = String(hex).replace('#', '');
+    return [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16));
+  }
+  function tint(hex, a) {
+    const [r, g, b] = hexRgb(hex);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+  /** 글씨용으로 조금 어둡게 (노란색 같은 밝은 분야 색도 읽히게) */
+  function deep(hex) {
+    const [r, g, b] = hexRgb(hex).map((x) => Math.round(x * 0.72));
+    return `rgb(${r},${g},${b})`;
+  }
   function catPill(c) {
-    return h('span', { class: 'pill' }, gdot(c.group), c.cat);
+    const a1 = groupColors(groupOf(c.group)).a1;
+    return h('span', { class: 'pill cat', style: `background:${tint(a1, 0.12)};color:${deep(a1)}` }, c.cat);
   }
 
   // 2026-12-26 사용자 요청('UI가 더 직관적이고 가독성이 높았으면'): 목록 카드에 영상 미리보기 그림을 보여주고,
@@ -672,10 +687,10 @@
   function statTile(c, cls, withLabel) {
     const st = statOf(c);
     if (!st) return null;
-    const col = groupColors(groupOf(c.group));
+    const a1 = groupColors(groupOf(c.group)).a1;
     return h(
       'span',
-      { class: cls, 'aria-hidden': 'true', style: `background:linear-gradient(135deg, ${col.a1}, ${col.a2});color:${col.ink}` },
+      { class: cls, 'aria-hidden': 'true', style: `background:linear-gradient(135deg, ${tint(a1, 0.10)}, ${tint(a1, 0.20)});color:${deep(a1)}` },
       h('span', { class: 'stv' }, st.value),
       withLabel && st.label ? h('span', { class: 'stl' }, st.label) : null
     );
@@ -703,7 +718,7 @@
         'button',
         { class: 'cmain', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
         media,
-        h('span', { class: 'ctop' }, h('span', { class: 'cpills' }, catPill(c), runTag(c)), dayTag(c.date)),
+        h('span', { class: 'ctop' }, h('span', { class: 'cpills' }, catPill(c), runTag(c), dayTag(c.date))),
         h('span', { class: 'kw' }, c.keyword),
         h('span', { class: 'ln' }, c.line)
       ),
@@ -822,9 +837,9 @@
         { class: 'chips', 'aria-label': '분야' },
         h('span', { class: 'chip on', 'aria-current': 'page' }, all ? '모든 분야' : '내 분야'),
         order.map((id) => h('button', { class: mine.includes(id) || all ? 'chip' : 'chip off', type: 'button', 'aria-label': `${groupOf(id).label} 이슈 전체 보기`, onclick: () => openGroup(id) }, gdot(id), labelNodes(groupOf(id).label))),
-        h('button', { class: 'chip tune', type: 'button', 'aria-label': '내 분야 바꾸기', onclick: () => go('/pick') }, icon('tune', 16), '분야 설정')
+        h('button', { class: 'chip tune', type: 'button', 'aria-label': '내 분야 바꾸기', onclick: () => go('/pick') }, icon('tune', 18))
       ),
-      h('p', { class: 'mywin' }, windowNote(days, mine.length))
+      h('p', { class: 'mywin' }, icon('info', 14), h('span', null, windowNote(days, mine.length)))
     );
   }
   function renderToday(keepScroll) {
