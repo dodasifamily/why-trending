@@ -107,6 +107,8 @@ const NEWS_CHANNELS = [
   '매경 월가월부',
   // 2026-12-14 주간 점검: OBS뉴스(경인 지역 방송사 OBS경인TV 뉴스), 뉴스핌TV(통신사 뉴스핌 운영 영상 채널)
   'OBS뉴스', '뉴스핌TV',
+  // 2026-12-28 주간 점검: 스포츠머그 - SPORTSMUG(SBS 뉴스 스포츠 영상 코너 채널)
+  '스포츠머그 - SPORTSMUG',
   'ABC News', 'Bloomberg Television', 'CNBC Television', 'Reuters', 'BBC News', 'CNN', 'Associated Press', 'NBC News', 'CBS News', 'Sky News'
 ];
 // 제목에 이런 말이 있으면 반응 영상·모음·자극적인 영상일 가능성이 커서 쓰지 않아요.
@@ -179,7 +181,9 @@ const OFFICIAL_CHANNELS = [
   // 2026-12-14 사용자 지적(영상 빠진 카드 많음) 뒤 점검: 캡콤아시아(캡콤 아시아 공식 — 몬스터 헌터), BioShock(2K 바이오쇼크 공식), SK knights(KBL 서울 SK 나이츠 구단 공식)
   '캡콤아시아', 'BioShock', 'SK knights',
   // 2026-12-21 주간 점검: Stray Kids(JYP 소속 그룹 공식), 로스트아크 LOST ARK(스마일게이트 로스트아크 공식), 東宝MOVIEチャンネル(일본 영화 제작·배급사 도호 공식)
-  'Stray Kids', '로스트아크 LOST ARK', '東宝MOVIEチャンネル'
+  'Stray Kids', '로스트아크 LOST ARK', '東宝MOVIEチャンネル',
+  // 2026-12-28 주간 점검: GS칼텍스서울Kixx배구단(V-리그 GS칼텍스 구단 공식), 카카오프렌즈 KAKAO FRIENDS(카카오 캐릭터 공식), KBS N SPORTS(스포츠 중계권사 KBSN 공식), Nintendo of America(닌텐도 미국 법인 공식)
+  'GS칼텍스서울Kixx배구단', '카카오프렌즈 KAKAO FRIENDS', 'KBS N SPORTS', 'Nintendo of America'
 ];
 const OFFICIAL_CHANNEL_KEYS = new Set(OFFICIAL_CHANNELS.map(normName));
 
