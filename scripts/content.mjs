@@ -274,15 +274,25 @@ function checkString(where, field, value, min, max) {
   if (n < min || n > max) err(where, `${field} 길이는 ${min}~${max}자여야 해요 (지금 ${n}자)`);
 }
 
+// 2026-12-28: 금지어가 이름 안에 우연히 든 경우(배구팀 '삼성화재'의 '화재' 등)는 금지어로 보지 않아요.
+// 이 이름들 때문에 '삼성화재' 경기 뉴스 영상이 계속 '금지어'로 떨어졌어요.
+const BLOCKED_NAME_EXCEPTIONS = ['삼성화재', '메리츠화재', '흥국화재', '한화손해보험', '현대해상화재', '롯데손해보험'];
+function stripBlockedNameExceptions(text) {
+  let t = String(text || '');
+  for (const n of BLOCKED_NAME_EXCEPTIONS) t = t.split(n).join(' ');
+  return t;
+}
+
 function scanBlocked(where, label, text) {
+  const t = stripBlockedNameExceptions(text);
   for (const w of BLOCKED_WORDS) {
-    if (text.includes(w)) err(where, `${label} 에 다루지 않는 주제의 단서 '${w}' 가 있어요`);
+    if (t.includes(w)) err(where, `${label} 에 다루지 않는 주제의 단서 '${w}' 가 있어요`);
   }
 }
 
 // 금지어가 들어 있는지만 true/false 로 (영상 제목·채널 이름을 걸러낼 때 써요)
 function hasBlockedWord(text) {
-  const t = String(text || '');
+  const t = stripBlockedNameExceptions(text);
   return BLOCKED_WORDS.some((w) => t.includes(w));
 }
 
