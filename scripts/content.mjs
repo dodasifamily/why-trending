@@ -1154,6 +1154,8 @@ function videoRuleWhy(card, mode, { id, title, channel, published, related }) {
   // 2026-12-26: '관련 보도 영상'은 같은 이름이 나오는 그 무렵 보도만. 시황(매일 바뀌는 숫자) 카드에는 붙이지 않아요
   if (related && isMarketCard(card)) return '시황 카드의 관련 영상';
   if (related && (published < start - FIND_RELATED_DAYS * DAY_MS || published > start + (FIND_RELATED_DAYS + 1) * DAY_MS)) return '관련 영상 날짜 범위 밖';
+  // 스포츠 관련 영상은 같은 선수의 다른 경기 영상이 붙지 않게 카드 날짜 앞뒤 1일 안만
+  if (related && card.group === 'sports' && (published < start - DAY_MS || published >= start + DAY_MS)) return '관련 영상 날짜 범위 밖';
   if (mode === 'clips' && !CLIP_FIRST_GROUPS.includes(card.group)) {
     if (CLIP_HYPE_BLOCKED.test(String(title || ''))) return '과장된 제목';
     if (published < start - FIND_CLIP_FALLBACK_DAYS * DAY_MS) return '카드 날짜보다 먼저 올라온 영상';
@@ -1344,8 +1346,33 @@ function relatedFit(card, title) {
   return all.size >= 2 ? Math.min(0.4, all.size / 10) : 0;
 }
 
+// 2026-12-28 사용자 요청(A안): 스포츠 뉴스 영상 제목은 팀 대신 선수 이름만 쓰는 일이 많아요
+// (예: '소노 6연승 저지' 카드 ↔ SBS '에이스 이정현 27점..이주영과 대결에서 웃었다').
+// 그래서 스포츠 카드는 키워드·한 줄 요약·뜻풀이·왜 화제인지·aliases 에 나온 이름 말이 제목에 서로 다르게 2개 이상(그중 하나는 3글자 이상) 있으면
+// '관련 보도 영상'으로 봐요. 같은 선수가 다른 경기에 나온 영상이 붙지 않게 날짜는 카드 날짜 앞뒤 1일로 더 좁혀요(videoRuleWhy).
+const SPORTS_COMMON_WORDS = new Set(
+  ['경기', '득점', '시즌', '리그', '프로농구', '프로배구', '프로야구', '여자부', '남자부', '승리', '연승', '연패', '선두', '단독', '기록', '쿼터', '세트', '전반', '후반', '리바운드', '블로킹', '어시스트', '서브', '에이스', '선수', '감독', '홈경기', '원정', '맞대결', '정규리그', '순위', '탈환', '도약', '역전', '역전승', '완승', '완파', '대승', '패배', '꺾고', '이겼어요', '올랐어요', '현지시간', '하이라이트', '부상', '결장', '데뷔', '데뷔전', '복귀', '최다', '통산', '개인', '올시즌', '이번', '시즌'].map((w) => w.replace(/\s+/g, ''))
+);
+function sportsNameFit(card, title) {
+  const tk = textKey(title);
+  if (!tk) return 0;
+  const strip = (t) => textKey(t).replace(/(에서|으로|까지|부터|이|가|은|는|을|를|의|에|로|와|과|도|만|이고|이며)$/, '');
+  const why = Array.isArray(card.why) ? card.why.join(' ') : '';
+  const al = Array.isArray(card.aliases) ? card.aliases.join(' ') : '';
+  const words = `${card.keyword || ''} ${al} ${card.line || ''} ${card.meaning || ''} ${why}`
+    .replace(/[^0-9A-Za-z가-힣\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => !/요$/.test(t))
+    .map(strip)
+    .filter((t) => t.length >= 2 && !/\d/.test(t) && !VIDEO_GENERIC_WORDS.has(t) && !SPORTS_COMMON_WORDS.has(t));
+  const hits = [...new Set(words)].filter((t) => tk.includes(t));
+  if (hits.length < 2 || !hits.some((t) => t.length >= 3)) return 0;
+  return Math.min(0.35, hits.length / 10);
+}
+
 // videos.list 가 돌려준 영상 하나가 이 카드에 붙여도 되는지 따져요. 되면 { v }, 안 되면 { why }
-function evaluateVideo(it, card, mode, related = false) {
+// autoOfficial: B안으로 '그 소식의 공식 채널'이라고 확인한 채널 번호(Set). 이 채널 영상은 공식 채널 영상으로 봐요.
+function evaluateVideo(it, card, mode, related = false, autoOfficial = null) {
   const sn = (it && it.snippet) || {};
   const cd = (it && it.contentDetails) || {};
   const st = (it && it.status) || {};
@@ -1357,7 +1384,7 @@ function evaluateVideo(it, card, mode, related = false) {
   if (!channel || !title) return { why: '제목·채널 없음' };
   if (channel.length > VIDEO_CHANNEL_MAX) return { why: '채널 이름이 너무 길어요' };
   if (VIDEO_BLOCK_CHANNELS.some((x) => normName(x) === normName(channel))) return { why: '막아 둔 채널' };
-  const official = mode === 'news' && OFFICIAL_CHANNEL_KEYS.has(normName(channel));
+  const official = mode === 'news' && (OFFICIAL_CHANNEL_KEYS.has(normName(channel)) || !!(autoOfficial && autoOfficial.has(sn.channelId)));
   if (mode === 'news' && !official && !NEWS_CHANNEL_KEYS.has(normName(channel))) return { why: '허용 채널 아님' };
   if (sn.liveBroadcastContent && sn.liveBroadcastContent !== 'none') return { why: '생중계' };
   if (st.privacyStatus !== 'public' || st.embeddable !== true) return { why: '재생 허용 안 됨' };
@@ -1373,7 +1400,7 @@ function evaluateVideo(it, card, mode, related = false) {
   if (VIDEO_TITLE_BLOCKED.test(title) || VIDEO_TITLE_BLOCKED.test(channel)) return { why: '반응·모음·자극적인 제목' };
   const ruleWhy = videoRuleWhy(card, mode, { id, title, channel, published, related });
   if (ruleWhy) return { why: ruleWhy };
-  const fit = related ? relatedFit(card, title) : keywordFit(card, title, mode);
+  const fit = related ? relatedFit(card, title) || (card.group === 'sports' ? sportsNameFit(card, title) : 0) : keywordFit(card, title, mode);
   if (!fit) return { why: '제목에 키워드 없음' };
   const views = Number(it.statistics && it.statistics.viewCount);
   if (mode === 'news') {
@@ -1427,6 +1454,45 @@ function pickProblems(card, pick) {
   return errors.splice(before);
 }
 
+// B안: 그 소식의 공식 채널 자동 판별
+const AUTO_OFFICIAL_MIN_SUBS = 100000;
+const AUTO_OFFICIAL_BLOCKED = /팬|fan|리뷰|review|공략|반응|요약|정리|모음|클립|짤|덕질|소식통|이슈|뉴스|news|tv\s*$|채널\s*$|닷컴|매니아|갤러리|커뮤니티|unofficial|비공식/i;
+function autoOfficialNames(card) {
+  const names = [];
+  for (const n of cardVideoNames(card)) {
+    const t = videoNameTokens(n);
+    const core = t.core.join('');
+    if (core.length >= 3 && !/^\d+$/.test(core)) names.push(core);
+    for (const w of t.core) if (w.length >= 3 && !/\d/.test(w)) names.push(w);
+  }
+  return [...new Set(names)];
+}
+async function autoOfficialChannels(card, details, key) {
+  const out = new Set();
+  const names = autoOfficialNames(card);
+  if (!names.length) return out;
+  const cand = new Map();
+  for (const it of details) {
+    const sn = (it && it.snippet) || {};
+    const ch = htmlDecode(sn.channelTitle).trim();
+    const id = sn.channelId;
+    if (!id || !ch || cand.has(id)) continue;
+    if (NEWS_CHANNEL_KEYS.has(normName(ch)) || OFFICIAL_CHANNEL_KEYS.has(normName(ch))) continue;
+    if (AUTO_OFFICIAL_BLOCKED.test(ch) || hasBlockedWord(ch)) continue;
+    const ck = textKey(ch);
+    if (names.some((n) => ck.includes(n))) cand.set(id, ch);
+  }
+  if (!cand.size) return out;
+  await sleep(200);
+  const r = await ytGet('channels', { part: 'statistics', id: [...cand.keys()].slice(0, 50).join(',') }, key);
+  if (r.status !== 200) return out;
+  for (const c of (r.body && Array.isArray(r.body.items) ? r.body.items : [])) {
+    const st = c && c.statistics;
+    if (st && !st.hiddenSubscriberCount && Number(st.subscriberCount) >= AUTO_OFFICIAL_MIN_SUBS) out.add(c.id);
+  }
+  return out;
+}
+
 // 카드 하나에 대해 검색(search.list 1번) + 세부 정보(videos.list 1번)로 영상을 찾아요.
 async function searchPick(card, mode, key, stat) {
   const meme = mode === 'clips';
@@ -1472,11 +1538,27 @@ async function searchPick(card, mode, key, stat) {
     else if (ch && near.length < 3) near.push(`${ch} | ${htmlDecode(sn.title).trim().slice(0, 60)} → ${r.why}`);
   }
   let chosen = chooseVideos(passed, mode);
+  // 2026-12-28 사용자 요청(B안): 허용 목록에 없지만 '그 소식의 공식 채널'로 보이는 곳(채널 이름에 카드의 이름이 들어 있고
+  // 구독자 AUTO_OFFICIAL_MIN_SUBS 명 이상, 팬·리뷰·요약 채널 단서 없음)을 공식 채널로 보고 다시 따져요. channels.list 1번(1단위)만 더 써요.
+  let autoOfficial = null;
+  if (!chosen && mode === 'news') {
+    autoOfficial = await autoOfficialChannels(card, details, key);
+    if (autoOfficial.size) {
+      const again = [];
+      for (const it of details) {
+        if (!autoOfficial.has(((it && it.snippet) || {}).channelId)) continue;
+        const r = evaluateVideo(it, card, mode, false, autoOfficial);
+        if (r.v) again.push(r.v);
+      }
+      chosen = chooseVideos(again, mode);
+      if (chosen) console.log(`  ${card.id}: 공식 채널로 본 곳 → ${chosen.info.map((v) => v.channel).join(', ')}`);
+    }
+  }
   // 같은 검색 결과를 '관련 보도' 기준으로 한 번 더 봐요 (검색을 더 쓰지 않아요)
   if (!chosen && mode === 'news') {
     const rel = [];
     for (const it of details) {
-      const r = evaluateVideo(it, card, mode, true);
+      const r = evaluateVideo(it, card, mode, true, autoOfficial);
       if (r.v) rel.push(r.v);
     }
     chosen = chooseVideos(rel, mode);
