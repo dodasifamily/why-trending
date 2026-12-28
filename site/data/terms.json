@@ -1,7 +1,52 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-28T12:16:49+09:00",
+  "updatedAt": "2026-12-28T14:47:24+09:00",
   "terms": [
+    {
+      "id": "iu-good-girl-recipe-teaser",
+      "date": "2026-12-28",
+      "group": "ent",
+      "cat": "음악",
+      "keyword": "아이유 Good girl recipe",
+      "line": "28일 0시 정규 6집 타이틀곡 뮤직비디오 티저가 공개됐어요",
+      "meaning": "아이유가 28일 0시 공식 SNS에 정규 6집 'Unknown Person'의 타이틀곡 'Good girl recipe' 뮤직비디오 티저를 공개했어요. 앨범 음원은 2027년 1월 4일 오후 6시에 나와요.",
+      "why": [
+        "헤럴드경제에 따르면 이번 앨범은 2021년 '라일락' 이후 5년 9개월 만의 정규앨범이에요.",
+        "약 23초 분량의 티저에는 여러 명의 아이유와 통조림을 쓴 댄서들, 아이유 얼굴이 그려진 통조림 광고 장면이 나와요.",
+        "화면에 '인공 성격 무첨가'라는 문구와 경고문 형식의 글이 떠서 여러 매체가 독특한 콘셉트로 다뤘어요.",
+        "마이데일리는 실물 음반은 1월 5일에 나온다고 전했어요."
+      ],
+      "aliases": [
+        "IU Good girl recipe",
+        "아이유 정규 6집"
+      ],
+      "sources": [
+        {
+          "name": "헤럴드경제",
+          "title": "아이유는 왜 ‘착한 여자’를 거부했나…6년 만에 정규앨범 D-7",
+          "url": "https://biz.heraldcorp.com/article/10981554",
+          "published": "2026-12-28",
+          "role": "report",
+          "note": "28일 0시 티저 공개, 5년 9개월 만의 정규앨범을 확인했어요"
+        },
+        {
+          "name": "마이데일리",
+          "title": "아이유, '장만월' 돌아왔나?…신곡 티저서 총 들었다",
+          "url": "https://www.mydaily.co.kr/page/view/2026122810075298955",
+          "published": "2026-12-28",
+          "role": "cross",
+          "note": "1월 4일 오후 6시 음원, 1월 5일 실물 음반을 확인했어요"
+        },
+        {
+          "name": "국제뉴스",
+          "title": "아이유, 수프 속 인형부터 통조림 광고까지…'Good girl recipe' 티저 공개",
+          "url": "https://www.gukjenews.com/news/articleView.html?idxno=3794018",
+          "published": "2026-12-28",
+          "role": "cross",
+          "note": "23초 티저의 통조림 광고 장면과 문구를 확인했어요"
+        }
+      ]
+    },
     {
       "id": "dune-part-three-presale-dec2026",
       "date": "2026-12-28",
