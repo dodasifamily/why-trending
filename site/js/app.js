@@ -690,13 +690,24 @@
   }
   function statTile(c, cls, withLabel) {
     const st = statOf(c);
-    if (!st) return null;
+    if (!st) return iconTile(c, cls, withLabel);
     const a1 = groupColors(groupOf(c.group)).a1;
     return h(
       'span',
       { class: cls, 'aria-hidden': 'true', style: `background:linear-gradient(135deg, ${tint(a1, 0.10)}, ${tint(a1, 0.20)});color:${deep(a1)}` },
       h('span', { class: 'stv' }, st.value),
       withLabel && st.label ? h('span', { class: 'stl' }, st.label) : null
+    );
+  }
+  // 2027-01-02 (0.5.4, GPT 토론 합의): 영상도 숫자도 없는 카드는 분야 아이콘과 분류 이름을 담은 정보 칸을 보여줘요 (빈 자리·비활성 재생 버튼 없이)
+  function iconTile(c, cls, withLabel) {
+    const g = groupOf(c.group);
+    const a1 = groupColors(g).a1;
+    return h(
+      'span',
+      { class: cls + ' icontile', 'aria-hidden': 'true', style: `background:linear-gradient(135deg, ${tint(a1, 0.08)}, ${tint(a1, 0.18)});color:${deep(a1)}` },
+      icon(g.icon, withLabel ? 30 : 22),
+      withLabel ? h('span', { class: 'stl' }, c.cat) : null
     );
   }
   function cardMeta(c) {
@@ -735,7 +746,7 @@
     const tid = thumbId(c);
     return h(
       'button',
-      { class: tid || statOf(c) ? 'term hasthumb' : 'term', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
+      { class: 'term hasthumb', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
       h(
         'span',
         { class: 'tbody' },
@@ -833,17 +844,39 @@
     if (!mine) return null;
     const all = mine.length === S.groups.length;
     const order = mine.concat(groupIds().filter((id) => !mine.includes(id)));
+    // 2027-01-02 (0.5.4, GPT 토론 합의): 분야 설정 아이콘은 칩 줄 오른쪽에 고정하고, 기간 안내는 '최근 3일 ⓘ'로 줄여요(누르면 자세히)
+    const note = h('span', { class: 'mywinfull', hidden: !S.winNoteOpen }, windowNote(days, mine.length));
+    const infoBtn = h(
+      'button',
+      {
+        class: 'mywinbtn',
+        type: 'button',
+        'aria-expanded': S.winNoteOpen ? 'true' : 'false',
+        'aria-label': '보여주는 기간 설명',
+        onclick: () => {
+          S.winNoteOpen = !S.winNoteOpen;
+          note.hidden = !S.winNoteOpen;
+          infoBtn.setAttribute('aria-expanded', S.winNoteOpen ? 'true' : 'false');
+        }
+      },
+      h('span', null, `${spanText(days)} 이슈`),
+      icon('info', 14)
+    );
     return h(
       'div',
       { class: 'chipwrap' },
       h(
-        'nav',
-        { class: 'chips', 'aria-label': '분야' },
-        h('span', { class: 'chip on', 'aria-current': 'page' }, all ? '모든 분야' : '내 분야'),
-        order.map((id) => h('button', { class: mine.includes(id) || all ? 'chip' : 'chip off', type: 'button', 'aria-label': `${groupOf(id).label} 이슈 전체 보기`, onclick: () => openGroup(id) }, gdot(id), labelNodes(groupOf(id).label))),
+        'div',
+        { class: 'chiprow' },
+        h(
+          'nav',
+          { class: 'chips', 'aria-label': '분야' },
+          h('span', { class: 'chip on', 'aria-current': 'page' }, all ? '모든 분야' : '내 분야'),
+          order.map((id) => h('button', { class: mine.includes(id) || all ? 'chip' : 'chip off', type: 'button', 'aria-label': `${groupOf(id).label} 이슈 전체 보기`, onclick: () => openGroup(id) }, gdot(id), labelNodes(groupOf(id).label)))
+        ),
         h('button', { class: 'chip tune', type: 'button', 'aria-label': '내 분야 바꾸기', onclick: () => go('/pick') }, icon('tune', 18))
       ),
-      h('p', { class: 'mywin' }, icon('info', 14), h('span', null, windowNote(days, mine.length)))
+      h('p', { class: 'mywin' }, infoBtn, note)
     );
   }
   function renderToday(keepScroll) {
@@ -868,8 +901,10 @@
       if (late) nodes.push(h('p', { class: 'stale', role: 'status' }, '업데이트가 조금 늦어지고 있어요. 새 이슈가 올라오면 바로 보여드릴게요.'));
       nodes.push(chipsRow(fv.days));
       if (fv.secs.some((s) => s.cards.length)) {
-        const lim = sectionLimit(fv.secs.filter((x) => x.id).length);
-        fv.secs.forEach((s) => nodes.push(sectionNode(s, fv.days, lim)));
+        // 2027-01-02 (0.5.4, GPT 토론 합의): 이 기간에 카드가 없는 분야 구역은 숨겨요 (위 분야 칩으로는 들어갈 수 있어요)
+        const shown = fv.secs.filter((x) => x.cards.length);
+        const lim = sectionLimit(shown.filter((x) => x.id).length);
+        shown.forEach((s) => nodes.push(sectionNode(s, fv.days, lim)));
       } else if (!fv.all.length) {
         // 보여줄 기간 안의 이슈가 하나도 없어요 (갱신이 며칠 멈춘 경우). 기간 밖의 이슈를 대신 보여주지 않아요
         nodes.push(
@@ -1561,7 +1596,8 @@
         h('button', { class: 'iconbtn', type: 'button', 'aria-label': '공유', onclick: () => shareCard(c) }, icon('share', 22))
       ),
       // 해설 날짜를 위쪽에 보여줘요 (2026-10-22: 어제 소식이 오늘 것처럼 읽히지 않게)
-      h('div', { class: 'dtop' }, catPill(c), dayTag(c.date)),
+      // 2027-01-02 (0.5.4, GPT 토론 합의): 갱신된 이슈는 '처음 다룬 날'도 함께 보여줘요 (예: 1월 2일 갱신 · 처음 12월 4일)
+      h('div', { class: 'dtop' }, catPill(c), dayTag(c.date), YMD.test(c.firstDate || '') && c.firstDate < c.date ? h('span', { class: 'dfirst' }, `갱신 · 처음 ${dayText(c.firstDate)}`) : null),
       h('h1', { class: 'dh1' }, c.keyword),
       h('p', { class: 'dline' }, c.line),
       statLine(c),

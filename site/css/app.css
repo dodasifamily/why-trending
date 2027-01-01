@@ -797,3 +797,19 @@ a { color: inherit; }
 .card .cmeta { border-top: 0; padding-top: 0; }
 .card .cshare { color: var(--muted); }
 .term .tg .tcat { font-weight: 700; }
+
+/* ---------- 0.5.4 (2027-01-02, GPT 토론 합의) ---------- */
+.chiprow { display: flex; align-items: center; }
+.chiprow .chips { flex: 1; min-width: 0; padding-right: 6px; }
+.chiprow .chip.tune { flex: none; margin-right: 14px; background: var(--card); border: 1px solid #E3E6EC; }
+.chipwrap .mywin { display: block; padding: 0; background: none; margin: 6px 20px 0; }
+.mywinbtn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--body); }
+.mywinbtn svg { color: var(--muted); }
+.mywinfull { display: block; margin: 2px 4px 0; padding: 9px 12px; border-radius: 10px; background: #EEF0F4; font-size: 12px; line-height: 1.5; color: var(--body); }
+.mywinfull[hidden] { display: none; }
+.card .cthumb { aspect-ratio: 2.4 / 1; }
+.card .cthumb.cstat { aspect-ratio: 3 / 1; }
+.card .cthumb.icontile { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 1; flex-direction: row; gap: 10px; }
+.card .cthumb.icontile .stl { margin: 0; font-size: 15px; font-weight: 700; }
+.term .tthumb.icontile { display: flex; align-items: center; justify-content: center; }
+.dfirst { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
