@@ -75,6 +75,18 @@ export function buildMessages({ today, hour, date }) {
     cards.push(c);
   }
   if (!cards.length) return [];
+  // 2027-01-02 사용자 결정: 정치 카드는 '정치' 분야를 켠 기기(cat_politics 구독)에만 알려요.
+  // 켠 기기: 정치를 포함한 알림 / 안 켠 기기: 정치를 뺀 알림. 정치 카드가 없는 날은 지금처럼 하나만 보내요.
+  const pol = cards.filter((c) => c.group === POLITICS_GROUP);
+  if (!pol.length) return [oneMessage(cards, hour, { topic: `h${hour}` }, 'all')];
+  const out = [];
+  const rest = cards.filter((c) => c.group !== POLITICS_GROUP);
+  if (rest.length) out.push(oneMessage(rest, hour, { condition: `'h${hour}' in topics && !('cat_${POLITICS_GROUP}' in topics)` }, 'all'));
+  out.push(oneMessage(cards, hour, { condition: `'h${hour}' in topics && 'cat_${POLITICS_GROUP}' in topics` }, 'all_pol'));
+  return out;
+}
+export const POLITICS_GROUP = 'politics';
+function oneMessage(cards, hour, target, group) {
   // 정책 카드는 개수(count)에는 들어가지만 대표 소식으로는 쓰지 않아요 (대표로 쓸 카드가 정책 카드뿐인 날만 예외예요).
   const nonPolicy = cards.filter((c) => c.cat !== POLICY_CAT);
   const pool = nonPolicy.length ? nonPolicy : cards;
@@ -91,16 +103,14 @@ export function buildMessages({ today, hour, date }) {
     if (!leads.includes(c)) leads.push(c);
   }
   const rest = cards.length - leads.length;
-  return [
-    {
-      group: 'all',
-      topic: `h${hour}`,
-      title: `오늘 화제 이슈 ${cards.length}개`,
-      body: `${leads.map((c) => c.keyword.trim()).join(', ')}${rest > 0 ? ` 외 ${rest}개` : ''} · 왜 화제인지 30초로 알아봐요`,
-      route: '/',
-      count: cards.length
-    }
-  ];
+  return {
+    group,
+    ...target,
+    title: `오늘 화제 이슈 ${cards.length}개`,
+    body: `${leads.map((c) => c.keyword.trim()).join(', ')}${rest > 0 ? ` 외 ${rest}개` : ''} · 왜 화제인지 30초로 알아봐요`,
+    route: '/',
+    count: cards.length
+  };
 }
 
 // ---------- '항상' 알림 (2026-10-21 사용자 요청, 앱 0.4.4) ----------
@@ -409,7 +419,7 @@ export async function main({ argv = process.argv.slice(2), env = process.env, fe
       const lines = [];
       for (const m of messages) {
         console.log(`- ${m.title} / ${m.body}`);
-        console.log(`    대상: 주제 ${m.topic}  열기: ${m.route}  (해설 ${m.count}개)`);
+        console.log(`    대상: ${m.topic ? "주제 " + m.topic : "조건 " + m.condition}  열기: ${m.route}  (해설 ${m.count}개)`);
         lines.push(`${m.title} / ${m.body}`);
       }
       notice(`시험 보기 ${hour}시 (보내지 않아요)`, lines.join('\n'));

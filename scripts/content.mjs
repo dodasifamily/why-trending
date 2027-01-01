@@ -283,17 +283,46 @@ function stripBlockedNameExceptions(text) {
   return t;
 }
 
+// 2027-01-02 사용자 결정: '정치' 분야(politics)를 새로 열어요. 범위는 ① 국회·정부·정당의 결정과 공식 발표 ② 화제가 된 여야 공방(양쪽 입장을 함께)
+// ③ 수사·재판은 기소·선고·판결처럼 공식 절차가 확정된 단계만. 그래서 정치 카드에서는 아래 말들을 금지어로 보지 않아요.
+// 사건사고·사망·성범죄·전쟁·테러·북한 군사 단서는 정치 카드에서도 그대로 걸러요.
+const POLITICS_GROUP = 'politics';
+const POLITICS_OPEN_WORDS = new Set(['의원', '정당', '여당', '야당', '탄핵', '선거', '총선', '대선', '민주당', '국민의힘', '정부 비판', '검찰', '수사', '재판', '기소', '구속', '영장', '혐의', '판결', '실형', '고소', '고발']);
+// 정치 카드라도 수사 단계의 말(수사·혐의·영장·구속·고소·고발·의혹)은 확정 단계의 말(기소·선고·판결·확정·공소)과 함께 있을 때만 써요
+const POLITICS_PROBE_WORDS = ['수사', '혐의', '영장', '구속', '고소', '고발', '의혹'];
+const POLITICS_FIXED_RE = /기소|선고|판결|확정|공소/;
+// 정치 카드에서도 쓰지 않는 말: 지지율·여론조사(판세 보도), 막말 중계 같은 자극적인 표현
+const POLITICS_EXTRA_BLOCKED = ['지지율', '여론조사', '막말', '설전'];
+const POLITICS_CATS = ['국회', '정부', '정당', '인사', '외교', '재판', '선거', '공방'];
+let BLOCK_GROUP = ''; // 지금 검사 중인 카드의 분야 (정치 카드면 금지어 범위가 달라요)
+function blockedListFor(group) {
+  const g = group === undefined ? BLOCK_GROUP : group;
+  return g === POLITICS_GROUP ? BLOCKED_WORDS.filter((w) => !POLITICS_OPEN_WORDS.has(w)).concat(POLITICS_EXTRA_BLOCKED) : BLOCKED_WORDS;
+}
+
 function scanBlocked(where, label, text) {
   const t = stripBlockedNameExceptions(text);
-  for (const w of BLOCKED_WORDS) {
+  for (const w of blockedListFor()) {
     if (t.includes(w)) err(where, `${label} 에 다루지 않는 주제의 단서 '${w}' 가 있어요`);
   }
 }
 
-// 금지어가 들어 있는지만 true/false 로 (영상 제목·채널 이름을 걸러낼 때 써요)
-function hasBlockedWord(text) {
+// 금지어가 들어 있는지만 true/false 로 (영상 제목·채널 이름을 걸러낼 때 써요). group 을 주면 그 분야 기준으로 봐요
+function hasBlockedWord(text, group) {
   const t = stripBlockedNameExceptions(text);
-  return BLOCKED_WORDS.some((w) => t.includes(w));
+  return blockedListFor(group).some((w) => t.includes(w));
+}
+
+// 정치 카드 전용 검사: cat 목록, 수사 단계 말은 확정 단계와 함께만, 공방 카드는 출처 3곳 이상(양쪽 입장 확인용)
+function validatePolitics(card, where) {
+  if (card.group !== POLITICS_GROUP) return;
+  if (!POLITICS_CATS.includes(card.cat)) err(where, `정치 카드의 cat 은 ${POLITICS_CATS.join(' / ')} 중 하나여야 해요`);
+  const text = [card.keyword, card.line, card.meaning, ...(Array.isArray(card.why) ? card.why : [])].filter((x) => typeof x === 'string').join(' ');
+  const probe = POLITICS_PROBE_WORDS.filter((w) => text.includes(w));
+  if (probe.length && !POLITICS_FIXED_RE.test(text)) {
+    err(where, `정치 카드에서 수사·재판은 기소·선고·판결처럼 확정된 단계만 다뤄요 ('${probe.join("', '")}' 가 있는데 확정 단계의 말이 없어요)`);
+  }
+  if (card.cat === '공방' && (!Array.isArray(card.sources) || card.sources.length < 3)) err(where, "cat '공방' 정치 카드는 양쪽 입장을 확인한 출처가 3곳 이상이어야 해요");
 }
 
 // 카드 글의 어조 검사 (자극적인 표현·투자 권유로 읽히는 표현). 사실만 담담하게 쓰는 규칙이에요.
@@ -353,6 +382,14 @@ function loadCategories() {
 
 function validateCard(card, where) {
   if (!card || typeof card !== 'object') return err(where, '카드가 객체가 아니에요');
+  BLOCK_GROUP = typeof card.group === 'string' ? card.group : '';
+  try {
+    validateCardInner(card, where);
+  } finally {
+    BLOCK_GROUP = '';
+  }
+}
+function validateCardInner(card, where) {
   if (typeof card.id !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(card.id) || card.id.length > 40) {
     err(where, 'id 는 영문 소문자·숫자·하이픈만 쓰고 40자 이하여야 해요');
   }
@@ -435,6 +472,7 @@ function validateCard(card, where) {
   validateStat(card, where);
   checkDirection(card, where);
   validatePolicy(card, where);
+  validatePolitics(card, where);
   validateMedia(card, where);
   validateClips(card, where);
   validateScene(card, where);
@@ -545,6 +583,7 @@ function checkDirection(card, where) {
 // 정책 카드: 국회·정부가 이미 내린 결정·시행 사실만 다뤄요. 글에 '국회' 가 있으면 cat 은 '정책'이어야 하고,
 // '정책' 카드는 정해진 분야에만 두고, 평가·편들기로 읽히는 말 없이 써요.
 function validatePolicy(card, where) {
+  if (card.group === POLITICS_GROUP) return; // 정치 카드는 validatePolitics 규칙을 따라요 ('국회' 가 들어가도 cat '정책' 이 아니어도 돼요)
   const texts = [];
   for (const f of ['keyword', 'line', 'meaning', 'example']) if (typeof card[f] === 'string') texts.push([f, card[f]]);
   if (Array.isArray(card.why)) card.why.forEach((w, i) => { if (typeof w === 'string') texts.push([`why[${i}]`, w]); });
@@ -1403,7 +1442,7 @@ function evaluateVideo(it, card, mode, related = false, autoOfficial = null) {
   if (seconds === null || seconds < FIND_MIN_SECONDS || seconds > (mode === 'news' ? FIND_NEWS_MAX_SECONDS : FIND_CLIP_MAX_SECONDS)) return { why: '길이' };
   const published = Date.parse(sn.publishedAt);
   if (!Number.isFinite(published)) return { why: '올린 날 없음' };
-  if (hasBlockedWord(title) || hasBlockedWord(channel)) return { why: '금지어' };
+  if (hasBlockedWord(title, card.group) || hasBlockedWord(channel, card.group)) return { why: '금지어' };
   if (VIDEO_TITLE_BLOCKED.test(title) || VIDEO_TITLE_BLOCKED.test(channel)) return { why: '반응·모음·자극적인 제목' };
   const ruleWhy = videoRuleWhy(card, mode, { id, title, channel, published, related });
   if (ruleWhy) return { why: ruleWhy };
@@ -1456,8 +1495,10 @@ function pickProblems(card, pick) {
   if (pick.media) probe.media = [pick.media];
   if (pick.clips) probe.clips = pick.clips;
   const before = errors.length;
+  BLOCK_GROUP = typeof card.group === 'string' ? card.group : '';
   validateMedia(probe, 'pick');
   validateClips(probe, 'pick');
+  BLOCK_GROUP = '';
   return errors.splice(before);
 }
 

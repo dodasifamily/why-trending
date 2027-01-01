@@ -122,6 +122,8 @@
     tech: '<rect x="7" y="7" width="10" height="10" rx="2"></rect><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"></path>',
     econ: '<path d="M4 20h16M6.5 20v-5M11 20v-8M15.5 20v-11"></path><path d="M5 9.5l4-3.5 3 2 6.5-4.5"></path><path d="M15 3.5h3.5V7"></path>',
     life: '<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"></path><path d="M16 10.5h1.2a2.3 2.3 0 0 1 0 4.6H16"></path><path d="M8.5 3.5v2.2M12 3.5v2.2"></path><path d="M6.5 21h9"></path>',
+    // 2027-01-02: 정치(국회 건물 모양)
+    politics: '<path d="M3 20h18M5 20v-8M9 20v-8M15 20v-8M19 20v-8"></path><path d="M3 10h18L12 4 3 10z"></path>',
     world: '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.6 2.4 4 5.4 4 9s-1.4 6.6-4 9c-2.6-2.4-4-5.4-4-9s1.4-6.6 4-9z"></path>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"></path>',
     tune: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle>'
@@ -404,6 +406,8 @@
         if (ids.includes(id)) next.add(id);
         else j.groups.forEach((g) => Array.isArray(g.replaces) && g.replaces.includes(id) && next.add(g.id));
       });
+      // 2027-01-02 (0.5.4): 이번 구성에서 새로 생긴 분야 중 defaultOn 인 것(정치)은 기존 선택에도 켜 둬요. '새 분야' 안내에서 끌 수 있어요.
+      if (next.size) j.groups.forEach((g) => g && g.defaultOn === true && g.since === rev && next.add(g.id));
       S.cats = ids.filter((id) => next.has(id));
       store.set('cats', S.cats);
       if (S.cats.length) S.revNotice = true;

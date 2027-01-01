@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 4,
+  "revision": 5,
   "groups": [
     {
       "id": "econ",
@@ -10,6 +10,16 @@
       "a1": "#0B7285",
       "a2": "#15AABF",
       "since": 2
+    },
+    {
+      "id": "politics",
+      "label": "정치",
+      "hint": "국회·정부 결정과 화제의 정치 소식",
+      "icon": "politics",
+      "a1": "#1864AB",
+      "a2": "#4DABF7",
+      "since": 5,
+      "defaultOn": true
     },
     {
       "id": "world",
@@ -27,7 +37,9 @@
       "icon": "ent",
       "a1": "#7B3FF2",
       "a2": "#B07BFF",
-      "replaces": ["screen"]
+      "replaces": [
+        "screen"
+      ]
     },
     {
       "id": "sports",
@@ -53,7 +65,9 @@
       "a1": "#F0A100",
       "a2": "#FFD25E",
       "ink": "#14161C",
-      "replaces": ["shop"]
+      "replaces": [
+        "shop"
+      ]
     },
     {
       "id": "game",
