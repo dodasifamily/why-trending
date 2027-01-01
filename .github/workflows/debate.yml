@@ -1,0 +1,46 @@
+name: Claude ↔ GPT 토론 (GPT 의견 받기)
+
+# ops/debates/<주제>/claude-N.md 가 올라오면 GPT 의견을 받아 gpt-N.md 로 저장해요 (scripts/debate.mjs).
+# OPENAI_API_KEY (Settings → Secrets and variables → Actions) 가 없으면 아무것도 하지 않아요.
+# 모델을 정하고 싶으면 같은 화면의 Variables 에 OPENAI_MODEL 을 넣어요 (없으면 최신 gpt 모델을 자동으로 골라요).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ops/debates/**/claude-*.md'
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'ops/debates 아래 주제 폴더 이름 (비우면 답을 기다리는 모든 주제)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: debate
+  cancel-in-progress: false
+
+jobs:
+  ask-gpt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: GPT 의견 받기
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          DEBATE_TOPIC: ${{ inputs.topic }}
+        run: node scripts/debate.mjs
+      - name: 저장소에 올리기
+        run: |
+          git add ops/debates
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898699+github-actions[bot]@users.noreply.github.com" commit -m "GPT 토론 의견 받기"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
