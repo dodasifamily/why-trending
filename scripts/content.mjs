@@ -751,7 +751,9 @@ function validateToday(today) {
     const kinds = Object.keys(perGroup).filter((g) => GROUPS.includes(g)).length;
     const need = Math.min(MIN_GROUPS_PER_DAY, GROUPS.length);
     if (today.cards.length >= MIN_CARDS_PER_DAY && kinds < need) {
-      err(where, `하루 카드는 서로 다른 분야 ${need}개 이상에 걸쳐야 해요 (지금 ${kinds}개 분야: ${Object.keys(perGroup).join(', ')})`);
+      // 2027-01-02 사용자 결정(GPT 토론 뒤): 못 채워도 막지 않고 경고만 해요 (카드가 안 올라가는 날이 생기지 않게)
+      console.log(`⚠️ 오늘 카드가 서로 다른 분야 ${kinds}개에만 걸쳐 있어요 (권장 ${need}개 이상: ${Object.keys(perGroup).join(', ')}) — 추가 실행에서 빈 분야를 먼저 살펴 주세요`);
+      if (process.env.GITHUB_ACTIONS) console.log(`::warning::오늘 카드 분야가 ${kinds}개예요 (권장 ${need}개 이상)`);
     }
     for (const [g, n] of Object.entries(perGroup)) {
       if (n > MAX_PER_GROUP_PER_DAY) err(where, `한 분야(${g})의 카드는 하루 ${MAX_PER_GROUP_PER_DAY}개까지예요 (지금 ${n}개)`);
