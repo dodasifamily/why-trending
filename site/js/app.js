@@ -427,8 +427,30 @@
     return out;
   }
   /** 분야 색 점 + 글자 */
+  // 2027-01-02 (0.5.5, 사용자 요청 'GPT의 디자인으로 반영'): 분야 색은 GPT 안의 진한 색(fg)·옅은 색(soft) 한 쌍만 써요.
+  // fg 는 분야 점·분류 글자·숫자·아이콘, soft 는 숫자·아이콘 칸 바탕에만. 투명도 겹치기·그라데이션 없이.
+  // 정치는 GPT 안에 색이 없어 같은 규칙으로 정했어요. 목록에 없는 새 분야는 categories.json 의 a1 에서 만들어요.
+  const GROUP_TONE = {
+    econ: ['#006878', '#E5F3F5'],
+    politics: ['#34497A', '#ECEFF6'],
+    world: ['#AD2453', '#FCEBF1'],
+    ent: ['#6631B8', '#F2ECFC'],
+    sports: ['#00734F', '#E4F4EE'],
+    tech: ['#2456B8', '#EAF0FC'],
+    life: ['#865600', '#FBF2DF'],
+    game: ['#493DB1', '#EEECFC'],
+    meme: ['#AE3825', '#FCEDE9']
+  };
+  function tone(groupId) {
+    const t = GROUP_TONE[groupId];
+    if (t) return { fg: t[0], soft: t[1] };
+    const a1 = groupColors(groupOf(groupId)).a1;
+    const [r, g, b] = hexRgb(a1);
+    const mix = (x) => Math.round(x * 0.1 + 255 * 0.9);
+    return { fg: deep(a1), soft: `rgb(${mix(r)},${mix(g)},${mix(b)})` };
+  }
   function gdot(groupId) {
-    return h('i', { class: 'gdot', style: `background:${groupColors(groupOf(groupId)).a1}` });
+    return h('i', { class: 'gdot', style: `background:${tone(groupId).fg}` });
   }
 
   // ---------- 분야별 목록 ----------
@@ -518,7 +540,7 @@
   }
   function runTag(c) {
     const n = runDays(c);
-    return n ? h('span', { class: 'runtag' }, icon('link', 12), `${n}일째`) : null;
+    return n ? h('span', { class: 'runtag' }, `· ${n}일째`) : null;
   }
   function mdText(s) {
     const d = parseYmd(s);
@@ -639,7 +661,7 @@
   }
 
   function errorBox(title, text, onRetry) {
-    return h('div', { class: 'box', role: 'alert' }, h('h2', null, title), h('p', null, text), onRetry && h('button', { class: 'btn primary', type: 'button', onclick: onRetry }, '다시 시도'));
+    return h('div', { class: 'box errbox', role: 'alert' }, h('h2', null, title), h('p', null, text), onRetry && h('button', { class: 'btn soft', type: 'button', onclick: onRetry }, '다시 시도'));
   }
 
   // 2026-12-27 (0.5.3, 사용자 요청 '제미나이 안의 색감'): 분야 색을 옅게 깐 파스텔 칸 + 진한 분야 색 글씨
@@ -656,9 +678,9 @@
     const [r, g, b] = hexRgb(hex).map((x) => Math.round(x * 0.72));
     return `rgb(${r},${g},${b})`;
   }
+  // 0.5.5 (GPT 안): 분류는 배경 없이 분야 색 글자로. 색 바탕 알약은 '오늘' 하나만 써요
   function catPill(c) {
-    const a1 = groupColors(groupOf(c.group)).a1;
-    return h('span', { class: 'pill cat', style: `background:${tint(a1, 0.12)};color:${deep(a1)}` }, c.cat);
+    return h('span', { class: 'ccat', style: `color:${tone(c.group).fg}` }, c.cat);
   }
 
   // 2026-12-26 사용자 요청('UI가 더 직관적이고 가독성이 높았으면'): 목록 카드에 영상 미리보기 그림을 보여주고,
@@ -691,10 +713,10 @@
   function statTile(c, cls, withLabel) {
     const st = statOf(c);
     if (!st) return iconTile(c, cls, withLabel);
-    const a1 = groupColors(groupOf(c.group)).a1;
+    const t = tone(c.group);
     return h(
       'span',
-      { class: cls, 'aria-hidden': 'true', style: `background:linear-gradient(135deg, ${tint(a1, 0.10)}, ${tint(a1, 0.20)});color:${deep(a1)}` },
+      { class: cls, 'aria-hidden': 'true', style: `background:${t.soft};color:${t.fg}` },
       h('span', { class: 'stv' }, st.value),
       withLabel && st.label ? h('span', { class: 'stl' }, st.label) : null
     );
@@ -702,12 +724,11 @@
   // 2027-01-02 (0.5.4, GPT 토론 합의): 영상도 숫자도 없는 카드는 분야 아이콘과 분류 이름을 담은 정보 칸을 보여줘요 (빈 자리·비활성 재생 버튼 없이)
   function iconTile(c, cls, withLabel) {
     const g = groupOf(c.group);
-    const a1 = groupColors(g).a1;
+    const t = tone(c.group);
     return h(
       'span',
-      { class: cls + ' icontile', 'aria-hidden': 'true', style: `background:linear-gradient(135deg, ${tint(a1, 0.08)}, ${tint(a1, 0.18)});color:${deep(a1)}` },
-      icon(g.icon, withLabel ? 30 : 22),
-      withLabel ? h('span', { class: 'stl' }, c.cat) : null
+      { class: cls + ' icontile', 'aria-hidden': 'true', style: `background:${t.soft};color:${t.fg}` },
+      icon(g.icon, withLabel ? 30 : 22) // 분류 이름은 바로 아래에 있으니 칸에는 아이콘만 (GPT 안: 제목 앞 요소 줄이기)
     );
   }
   function cardMeta(c) {
@@ -715,9 +736,9 @@
     return h(
       'div',
       { class: 'cmeta' },
-      h('span', { class: 'cfacts' }, n ? `출처 ${n}곳` : '', thumbId(c) ? h('span', { class: 'cvid' }, icon('play', 12), '영상') : null),
+      h('span', { class: 'cfacts' }, n ? `출처 ${n}곳` : '', thumbId(c) ? h('span', { class: 'cvid' }, n ? ' · ' : '', icon('play', 12), '영상') : null),
       h('span', { class: 'cacts' },
-        h('button', { class: 'cshare', type: 'button', 'aria-label': `'${c.keyword}' 공유하기`, onclick: () => shareCard(c) }, icon('share', 17)),
+        h('button', { class: 'cshare', type: 'button', 'aria-label': `'${c.keyword}' 공유하기`, onclick: () => shareCard(c) }, icon('share', 20)),
         h('button', { class: 'cgo', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) }, '자세히', icon('right', 14)))
     );
   }
@@ -733,7 +754,7 @@
         'button',
         { class: 'cmain', type: 'button', onclick: () => go('/t/' + encodeURIComponent(c.id)) },
         media,
-        h('span', { class: 'ctop' }, h('span', { class: 'cpills' }, catPill(c), runTag(c), dayTag(c.date))),
+        h('span', { class: 'ctop' }, h('span', { class: 'cpills' }, catPill(c), dayTag(c.date), runTag(c))),
         h('span', { class: 'kw' }, c.keyword),
         h('span', { class: 'ln' }, c.line)
       ),
@@ -750,7 +771,7 @@
       h(
         'span',
         { class: 'tbody' },
-        h('span', { class: 'tg' }, withDot || !withDate ? gdot(c.group) : null, h('span', { class: 'tcat' }, c.cat), withDate ? runTag(c) : null, withDate ? dayTag(c.date) : null),
+        h('span', { class: 'tg' }, withDot || !withDate ? gdot(c.group) : null, h('span', { class: 'tcat' }, c.cat), withDate ? dayTag(c.date) : null, withDate ? runTag(c) : null),
         h('span', { class: 'nm' }, c.keyword),
         h('span', { class: 'ml' }, c.line)
       ),
@@ -1597,7 +1618,7 @@
       ),
       // 해설 날짜를 위쪽에 보여줘요 (2026-10-22: 어제 소식이 오늘 것처럼 읽히지 않게)
       // 2027-01-02 (0.5.4, GPT 토론 합의): 갱신된 이슈는 '처음 다룬 날'도 함께 보여줘요 (예: 1월 2일 갱신 · 처음 12월 4일)
-      h('div', { class: 'dtop' }, catPill(c), dayTag(c.date), YMD.test(c.firstDate || '') && c.firstDate < c.date ? h('span', { class: 'dfirst' }, `갱신 · 처음 ${dayText(c.firstDate)}`) : null),
+      h('div', { class: 'dtop' }, catPill(c), dayTag(c.date), YMD.test(c.firstDate || '') && c.firstDate < c.date ? h('span', { class: 'dfirst' }, `· 처음 보도 ${mdText(c.firstDate)}`) : null),
       h('h1', { class: 'dh1' }, c.keyword),
       h('p', { class: 'dline' }, c.line),
       statLine(c),
